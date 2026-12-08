@@ -167,6 +167,14 @@ class Matcher:
     def _custom(self, clause: Clause, scope: list[wire.StoredProject]) -> Test:
         definition = self._definitions[clause.attribute]
         carried = [(p, f) for p in scope for f in p.fields if f.field == definition.id]
+        if not carried and len(definition.name.split()) > 1:
+            # The instance defining a field is not enough: YouTrack's search knows a field only where a project in
+            # its scope carries it, and an unbraced name of two words is then text it cannot place.
+            raise wire.unrecognized(
+                self._text,
+                definition.name,
+                [v for item in clause.items if item.upper is not None for v in ("..", item.upper)],
+            )
         kind = definition.fieldType
         if kind is wire.FieldType.USER:
             return self._users(clause, lambda i: self._field_value(i, definition.name), definition.name)

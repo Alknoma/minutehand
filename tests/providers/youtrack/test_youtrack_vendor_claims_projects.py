@@ -6,9 +6,11 @@ the provider lists them all."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -228,6 +230,48 @@ async def test_an_issue_in_a_created_project_carries_only_its_projects_fields(yt
     assert {f["name"] for f in read["customFields"]} == TEMPLATE_FIELDS  # type: ignore[union-attr,index]
     assert set(await project_field_names(yt, CREATED)) == TEMPLATE_FIELDS
     refusal(await yt.post(f"/api/issues/{filed['idReadable']}/customFields/{due}", json={"value": 1788004800000}), 404)
+
+
+OBSERVED = Path(__file__).parent / "data" / "observed"
+
+
+def _recorded(name: str) -> tuple[int, Any]:
+    head, _, body = (OBSERVED / f"{name}.http").read_bytes().decode("utf-8").partition("\r\n\r\n")
+    return int(head.split()[1]), json.loads(body)
+
+
+async def test_a_field_no_project_in_scope_carries_answers_as_the_public_instance_does(yt: httpx.AsyncClient) -> None:
+    """Recorded 2026-12-08 from JetBrains' public instance: `Due Date: …` scoped to a project that does not carry
+    the field is 400 `invalid_query` naming `Date`, the `..` and the upper end at their positions — the instance
+    defining the field is not enough (`query_field_no_project_carries.http`) — and answered where a project in scope
+    carries it (`query_field_a_project_carries.http`). The created project carries the template's fields alone."""
+    made = entity(await create_project(yt, leader=AGENT))
+    status, recorded = _recorded("query_field_no_project_carries")
+
+    refused = await yt.get(
+        "/api/issues",
+        params={"query": f"project: {made['shortName']} Due Date: 2026-12-08 .. 2026-12-20", "fields": "id"},
+    )
+    answered = await yt.get(
+        "/api/issues", params={"query": "project: LAUNCH Due Date: 2026-12-08 .. 2026-12-20", "fields": "id"}
+    )
+
+    assert refused.status_code == status
+    assert {k: v for k, v in refused.json().items() if k != "error_children"} == {
+        k: v for k, v in recorded.items() if k != "error_children"
+    }
+    # The recording's query named IDEA; this one names the created project, so each position moves by the difference.
+    shift = len(made["shortName"]) - len("IDEA")  # type: ignore[arg-type]
+    assert refused.json()["error_children"] == [
+        {"error": f'Can\'t recognize character "{token}" at position {at + shift}', "error_description": ""}
+        for token, at in (("Date", 18), ("..", 35), ("2026-12-20", 38))
+    ]
+    assert [c["error"] for c in recorded["error_children"]] == [
+        'Can\'t recognize character "Date" at position 18',
+        'Can\'t recognize character ".." at position 35',
+        'Can\'t recognize character "2026-12-20" at position 38',
+    ]
+    assert answered.status_code == 200
 
 
 # --------------------------------------------------------------------------- attaching a field

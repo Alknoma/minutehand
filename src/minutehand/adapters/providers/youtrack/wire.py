@@ -154,6 +154,29 @@ def invalid_query(value: str, field: str) -> Refusal:
     )
 
 
+def unrecognized(text: str, name: str, values: list[str]) -> Refusal:
+    """A search naming, unbraced, a field whose name holds a space and that no project in its scope carries, as
+    JetBrains' public instance answers it (`tests/providers/youtrack/data/observed/query_field_no_project_carries.http`,
+    recorded 2026-12-08: `project: IDEA Due Date: 2026-12-08 .. 2026-12-20`): YouTrack reads the first word as text
+    and cannot place the rest, and says so for the name's last word, the range's `..` and its upper end, each at
+    its position in the query. The same field searched where a project carries it is answered
+    (`query_field_a_project_carries.http`)."""
+    children: list[tuple[str, str, str | None]] = []
+    at = max(text.lower().find(name.lower()), 0)
+    for token in [name.split()[-1], *values]:
+        at = text.find(token, at)
+        children.append((f'Can\'t recognize character "{token}" at position {at}', "", None))
+        at += len(token)
+    return Refusal(
+        400,
+        "invalid_query",
+        "Can't parse search query, please check and update query syntax",
+        developer_message="Can't parse search query",
+        field="query",
+        children=tuple(children),
+    )
+
+
 def unparsed_query(text: str, why: str) -> NotServed:
     """A search this fake cannot read. JetBrains' public instance reads parentheses and an attribute it does not
     know (as text) without complaint (`tests/providers/youtrack/data/observed/query_parentheses.http`,

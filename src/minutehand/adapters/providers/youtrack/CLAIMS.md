@@ -153,6 +153,15 @@ instance on 2026-10-13, at the URL the row gives, and kept whole in `tests/provi
 | An attribute the Agile or ProjectTimeTrackingSettings schema lists that this fake keeps nothing for (a board's `owner`, `sprints`, columns, sharing…; the settings' `workItemTypes`, `attributes`) is refused by name (501), never left out as if the entity had not got it | documented | the Agile and ProjectTimeTrackingSettings schemas in https://youtrack.jetbrains.com/api/openapi.json | `test_youtrack_time_tracking_and_agiles::test_an_agile_attribute_the_fake_keeps_none_of_is_refused_501_naming_it`, `test_youtrack_time_tracking_and_agiles::test_a_time_tracking_attribute_the_fake_keeps_none_of_is_refused_501_naming_it` |
 | A negative `$top` on an issue's custom fields or on `/agiles` answers every entity | observed | https://youtrack.jetbrains.com/api/issues/IDEA-391136/customFields?fields=id&$top=-1 (`issue_custom_fields_top_negative.http`), https://youtrack.jetbrains.com/api/agiles?fields=id&$top=-1 (`agiles_top_negative.http`: 53 boards, past the default 42) | `test_youtrack_time_tracking_and_agiles::test_a_negative_top_answers_every_entity_as_the_public_instance_does`, `test_youtrack_time_tracking_and_agiles::test_an_issues_size_reads_back_through_the_youtrack_sdk` |
 
+## Searching a field no project carries
+
+Recorded as a guest from JetBrains' public instance on 2026-12-08, at the URL the row gives, and kept whole in
+`tests/providers/youtrack/data/observed/`.
+
+| Claim | Class | Source | Pinned by |
+|---|---|---|---|
+| A search knows a field only where a project in its scope carries it: a two-word field none carries, named unbraced (`Due Date: A .. B`), is a 400 `invalid_query` naming its last word, the `..` and the upper end at their positions, though the instance defines it; the same field where a project in scope carries it is answered. A one-word field none carries is matched as before | observed | https://youtrack.jetbrains.com/api/issues?query=project:%20IDEA%20Due%20Date:%202026-12-08%20..%202026-12-20&fields=idReadable (`query_field_no_project_carries.http`, IDEA has no Due Date) and https://youtrack.jetbrains.com/api/issues?query=Due%20Date:%202026-12-08%20..%202026-12-20&fields=idReadable (`query_field_a_project_carries.http`), both 2026-12-08; a YouTrack Cloud instance with no project carrying Due Date answered the same from 2026-12-02 | `claims_projects::test_a_field_no_project_in_scope_carries_answers_as_the_public_instance_does` |
+
 ## Tags are their owners'
 
 A tag is seen and used by its owner and whom it is shared with alone; a seeded label is a team's tag shared with All
