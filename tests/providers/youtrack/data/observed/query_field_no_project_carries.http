@@ -1,0 +1,18 @@
+HTTP/2 400 
+server: nginx
+date: Tue, 08 Dec 2026 11:46:44 GMT
+content-type: application/json;charset=utf-8
+content-length: 463
+access-control-allow-origin: *
+access-control-expose-headers: Location
+access-control-expose-headers: X-Version
+x-xss-protection: 1; mode=block
+content-security-policy: frame-ancestors 'self' hub.jetbrains.com discuss.kotlinlang.org buildserver.labs.intellij.net web.ea.pages.jetbrains.team intellij-support.jetbrains.com dotnettools-support.jetbrains.com resharper-support.jetbrains.com rider-support.jetbrains.com teamcity-support.jetbrains.com release-generator.labs.jb.gg youtrack-support.jetbrains.com;
+x-frame-options: SAMEORIGIN
+x-content-type-options: nosniff
+referrer-policy: same-origin
+x-youtrack-user: guest
+x-version: d233f6e72d529a67c2d568554aaefc5de43e695f9cfca30a29d23b6823067f87
+cache-control: no-cache, no-store, no-transform, must-revalidate
+
+{"error":"invalid_query","error_description":"Can't parse search query, please check and update query syntax","error_developer_message":"Can't parse search query","error_field":"query","error_children":[{"error":"Can't recognize character \"Date\" at position 18","error_description":""},{"error":"Can't recognize character \"..\" at position 35","error_description":""},{"error":"Can't recognize character \"2026-12-20\" at position 38","error_description":""}]}
