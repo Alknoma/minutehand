@@ -234,6 +234,9 @@ class DriveFile(Model):
     md5Checksum: str | None = None
     webViewLink: str
     driveId: str | None = Field(default=None, description="The shared drive it is in; None in a My Drive")
+    ownedByMe: bool | None = Field(
+        default=None, description="Served per caller: whether the caller owns it; None in a shared drive"
+    )
     lastModifyingUser: DriveUser | None = None
     shared: bool | None = None
     shortcutDetails: ShortcutDetails | None = None

@@ -327,3 +327,57 @@ async def test_a_shared_drive_member_reads_its_files_and_a_stranger_does_not(tmp
     assert dov_sees["files"] == [{"name": "Team Plan"}]
     assert mara_sees["files"] == [] or {"name": "Team Plan"} not in files_of(mara_sees)
     assert drives["drives"] == []
+
+
+async def test_owned_by_me_answers_whether_the_caller_owns_the_file(
+    drive: Drive, api: httpx.AsyncClient, dov: dict[str, str]
+) -> None:
+    made = await create_doc(api, "Orchard Rota", "rows")
+    await api.post(
+        f"/drive/v3/files/{made['id']}/permissions",
+        json={"type": "user", "role": "reader", "emailAddress": "dov@example.com"},
+        headers=AUTH,
+    )
+    fields = {"fields": "id,driveId,ownedByMe"}
+    owner_sees = answer(await api.get(f"/drive/v3/files/{made['id']}", params=fields, headers=AUTH))
+    shared_sees = answer(await api.get(f"/drive/v3/files/{made['id']}", params=fields, headers=dov))
+
+    assert owner_sees == {"id": made["id"], "ownedByMe": True}
+    assert shared_sees == {"id": made["id"], "ownedByMe": False}
+
+
+async def test_owned_by_me_is_not_answered_for_a_file_in_a_shared_drive(tmp_path: Path) -> None:
+    spaced = SCENARIO.model_copy(
+        update={
+            "spaces": [
+                SharedSpace(
+                    provider="google_workspace", name="Team", members=[Access(person="dov", role=AccessRole.READER)]
+                )
+            ],
+            "documents": [SeededDocument(provider="google_workspace", title="Team Plan", text="hi", space="Team")],
+        }
+    )
+    clock = RunClock(START)
+    store = SqliteStore(tmp_path / "w.db", "root", clock)
+    build().seed(spaced, store)
+    issue(store, "ya29.dov", "dov@example.com")
+    dov = {"Authorization": "Bearer ya29.dov"}
+    params = {
+        "q": "name = 'Team Plan'",
+        "supportsAllDrives": "true",
+        "includeItemsFromAllDrives": "true",
+        "corpora": "allDrives",
+        "fields": "files(id,driveId,ownedByMe)",
+    }
+    async with client_for(build(), store, clock) as api:
+        (listed_file,) = files_of(answer(await api.get("/drive/v3/files", params=params, headers=dov)))
+        got = answer(
+            await api.get(
+                f"/drive/v3/files/{listed_file['id']}",
+                params={"fields": "id,driveId,ownedByMe", "supportsAllDrives": "true"},
+                headers=dov,
+            )
+        )
+
+    assert "ownedByMe" not in listed_file and listed_file["driveId"]
+    assert got == {"id": listed_file["id"], "driveId": listed_file["driveId"]}
