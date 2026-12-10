@@ -282,9 +282,12 @@ class DriveApi:
     def _is_root(self, stored: wire.StoredFile) -> bool:
         return stored.file.parents is None
 
-    def _served(self, stored: wire.StoredFile, *, trashed_above: bool | None = None) -> wire.DriveFile:
+    def _served(self, stored: wire.StoredFile, email: str, *, trashed_above: bool | None = None) -> wire.DriveFile:
+        """The file as the caller `email` is answered it: trashed when a folder above it is, and owned by them when
+        they are among its owners. A shared drive owns its files, so a file there answers no `ownedByMe`."""
         above = self._drive.trashed(stored) if trashed_above is None else trashed_above or stored.file.trashed
-        return stored.file if above == stored.file.trashed else stored.file.model_copy(update={"trashed": above})
+        owned = None if stored.file.driveId else any(owner.emailAddress == email for owner in stored.file.owners or [])
+        return stored.file.model_copy(update={"trashed": above, "ownedByMe": owned})
 
     def _folder(self, folder_id: str, caller: Caller, call: wire.CallQuery) -> wire.StoredFile:
         """A folder the caller may put a file in."""
@@ -371,7 +374,7 @@ class DriveApi:
             for stored, trashed_above in self._drive.walk(root):
                 if self._drive.role(caller.email, stored, searching=True) is None:
                     continue
-                served = self._served(stored, trashed_above=trashed_above)
+                served = self._served(stored, caller.email, trashed_above=trashed_above)
                 if drive_query.matches(parsed, self._candidate(stored, served)):
                     matched.append(served)
         for key, descending in reversed(order):
@@ -413,7 +416,7 @@ class DriveApi:
             return Response(content, media_type=stored.file.mimeType)
         mask = wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT)
         self._drive.saw(state.file_ref(stored.file.id), Operation.READ)
-        return _json(self._served(stored), mask)
+        return _json(self._served(stored, caller.email), mask)
 
     async def files_export(self, request: Request, call: wire.CallQuery, caller: Caller) -> Response:
         if not call.mimeType:
@@ -445,14 +448,14 @@ class DriveApi:
     async def files_create(self, request: Request, call: wire.CallQuery, caller: Caller) -> Response:
         found = wire.read_object(await request.body())
         stored = self._created(found, caller, call, media=None, media_type=None)
-        return _json(stored.file, wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+        return _json(self._served(stored, caller.email), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
 
     async def upload_create(self, request: Request, call: wire.CallQuery, caller: Caller) -> Response:
         if call.uploadType == "resumable":
             return await self._begin_resumable(request, call, caller, None)
         found, media, media_type = await self._upload(request, call)
         stored = self._created(found, caller, call, media=media, media_type=media_type)
-        return _json(stored.file, wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+        return _json(self._served(stored, caller.email), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
 
     async def _upload(self, request: Request, call: wire.CallQuery) -> tuple[dict[str, JsonValue], bytes, str]:
         raw = await request.body()
@@ -510,7 +513,9 @@ class DriveApi:
         first_call = wire.read_query(session.query)
         if session.done is not None:
             made = self._file(session.done, caller, first_call, need="reader")
-            return _json(self._served(made), wire.selection(first_call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+            return _json(
+                self._served(made, caller.email), wire.selection(first_call.fields, wire.DriveFile, wire.FILE_DEFAULT)
+            )
         received = wire.blob_bytes(wire.Blob(base64=session.received))
         raw = await request.body()
         spelled = request.headers["content-range"] if "content-range" in request.headers else None
@@ -544,7 +549,9 @@ class DriveApi:
         self._drive.keep_upload(
             upload_id, session.model_copy(update={"received": "", "total": known_total, "done": stored.file.id})
         )
-        return _json(self._served(stored), wire.selection(first_call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+        return _json(
+            self._served(stored, caller.email), wire.selection(first_call.fields, wire.DriveFile, wire.FILE_DEFAULT)
+        )
 
     def _created(
         self,
@@ -630,7 +637,9 @@ class DriveApi:
         stored = self._file(request.path_params["file_id"], caller, call, need="writer")
         found = wire.read_object(await request.body())
         updated = self._updated(stored, found, call, caller, content=None)
-        return _json(self._served(updated), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+        return _json(
+            self._served(updated, caller.email), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT)
+        )
 
     async def upload_update(self, request: Request, call: wire.CallQuery, caller: Caller) -> Response:
         if call.uploadType == "resumable":
@@ -639,7 +648,9 @@ class DriveApi:
         found, media, media_type = await self._upload(request, call)
         content = self._content(stored.file.mimeType, media, media_type, caller, document_id=stored.file.id)
         updated = self._updated(stored, found, call, caller, content=content)
-        return _json(self._served(updated), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+        return _json(
+            self._served(updated, caller.email), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT)
+        )
 
     def _updated(
         self,
@@ -794,7 +805,7 @@ class DriveApi:
             content=source.content,
         )
         self._drive.write_file(copied, operation=Operation.CREATE, actor=Actor.AGENT)
-        return _json(copied.file, wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
+        return _json(self._served(copied, caller.email), wire.selection(call.fields, wire.DriveFile, wire.FILE_DEFAULT))
 
     # ------------------------------------------------------------------ permissions
 
@@ -1047,7 +1058,7 @@ class DriveApi:
             stamp = (current or subject).file.modifiedTime
             if sees_now and current is not None:
                 change = wire.Change(
-                    time=stamp, removed=False, fileId=file_id, file=self._served(current), driveId=in_drive
+                    time=stamp, removed=False, fileId=file_id, file=self._served(current, email), driveId=in_drive
                 )
             elif include_removed:
                 change = wire.Change(time=stamp, removed=True, fileId=file_id, driveId=in_drive)
