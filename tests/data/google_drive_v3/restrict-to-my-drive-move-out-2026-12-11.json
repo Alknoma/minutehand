@@ -1,0 +1,54 @@
+{
+ "what": "Drive v3 changes.list read by the file's owner, recorded against the real service on 2026-12-11. A document in the owner's My Drive was renamed (A), then moved into a shared drive the owner is a member of (B); the same page token was then read held to My Drive and unrestricted. File ids, the shared drive's id and the document's name are replaced with invented ones; every other field is as Drive answered it.",
+ "request_fields": "changes(fileId,removed,changeType,time,file(id,name,parents,trashed,driveId)),newStartPageToken,nextPageToken",
+ "A_renamed_inside_my_drive__restrictToMyDrive_true": {
+  "changes": [
+   {
+    "file": {
+     "parents": [
+      "1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     ],
+     "id": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Check document renamed",
+     "trashed": false
+    },
+    "changeType": "file",
+    "time": "2026-12-11T13:48:55.671Z",
+    "removed": false,
+    "fileId": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "newStartPageToken": "46762"
+ },
+ "B_moved_into_a_shared_drive__restrictToMyDrive_true": {
+  "changes": [
+   {
+    "changeType": "file",
+    "time": "2026-12-11T13:49:01.680Z",
+    "removed": true,
+    "fileId": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "newStartPageToken": "46764"
+ },
+ "B_moved_into_a_shared_drive__unrestricted": {
+  "changes": [
+   {
+    "file": {
+     "driveId": "0Acccccccccccccccccc",
+     "parents": [
+      "0Acccccccccccccccccc"
+     ],
+     "id": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Check document renamed",
+     "trashed": false
+    },
+    "changeType": "file",
+    "time": "2026-12-11T13:49:01.680Z",
+    "removed": false,
+    "fileId": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "newStartPageToken": "46764"
+ }
+}

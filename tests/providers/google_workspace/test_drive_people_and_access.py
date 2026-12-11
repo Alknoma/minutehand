@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from minutehand.adapters.providers.google_workspace import state
 from minutehand.adapters.providers.google_workspace.provider import build
 from minutehand.adapters.providers.google_workspace.seed import FaultSeed, WorkspaceSeed
 from minutehand.adapters.providers.google_workspace.wire import FaultKind
@@ -30,8 +31,11 @@ from minutehand.domain.scenario import (
 from minutehand.domain.world import Actor, Operation
 from tests.providers.google_workspace.drive_world import (
     AUTH,
+    FOLDER,
+    OWNER,
     SCENARIO,
     START,
+    TOKEN,
     Drive,
     answer,
     client_for,
@@ -381,3 +385,103 @@ async def test_owned_by_me_is_not_answered_for_a_file_in_a_shared_drive(tmp_path
 
     assert "ownedByMe" not in listed_file and listed_file["driveId"]
     assert got == {"id": listed_file["id"], "driveId": listed_file["driveId"]}
+
+
+async def test_a_change_listing_held_to_my_drive_leaves_out_shared_files_and_says_removed_for_one_that_left(
+    tmp_path: Path,
+) -> None:
+    """restrictToMyDrive omits "shared files which have not been added to My Drive" (documented), and a file that
+    leaves the caller's My Drive is `removed` from the list held to it while the whole log still lists it (observed
+    for a move into a shared drive: tests/data/google_drive_v3/restrict-to-my-drive-move-out-2026-12-11.json)."""
+    shared = SCENARIO.model_copy(
+        update={
+            "documents": [
+                SeededDocument(
+                    provider="google_workspace",
+                    title="Dov Draft",
+                    text="his own",
+                    owner="dov",
+                    shared_with=[Access(person="mara", role=AccessRole.READER)],
+                )
+            ],
+        }
+    )
+    clock = RunClock(START)
+    store = SqliteStore(tmp_path / "w.db", "root", clock)
+    build().seed(shared, store)
+    issue(store, TOKEN, OWNER)
+    issue(store, "ya29.dov", "dov@example.com")
+    fields = "changes(fileId,removed,file(name))"
+    async with client_for(build(), store, clock) as api:
+        work = answer(await api.post("/drive/v3/files", json={"name": "Shared Work", "mimeType": FOLDER}, headers=AUTH))
+        answer(
+            await api.post(
+                f"/drive/v3/files/{work['id']}/permissions",
+                json={"type": "user", "role": "writer", "emailAddress": "dov@example.com"},
+                headers=AUTH,
+            )
+        )
+        start = str(answer(await api.get("/drive/v3/changes/startPageToken", headers=AUTH))["startPageToken"])
+        kept = await create_doc(api, "Stays Home", "mine")
+        (draft,) = files_of(answer(await api.get("/drive/v3/files", params={"q": "name = 'Dov Draft'"}, headers=AUTH)))
+        answer(await api.patch(f"/drive/v3/files/{draft['id']}", json={"name": "Dov Draft v2"}, headers=DOV))
+        passing = answer(
+            await api.post(
+                "/drive/v3/files",
+                json={"name": "Passing Through", "mimeType": FOLDER, "parents": [work["id"]]},
+                headers=DOV,
+            )
+        )
+        answer(
+            await api.post(
+                f"/drive/v3/files/{passing['id']}/permissions",
+                json={"type": "user", "role": "reader", "emailAddress": OWNER},
+                headers=DOV,
+            )
+        )
+        answer(
+            await api.patch(
+                f"/drive/v3/files/{passing['id']}",
+                json={},
+                params={"addParents": state.root_id("dov@example.com"), "removeParents": str(work["id"])},
+                headers=DOV,
+            )
+        )
+        held = answer(
+            await api.get(
+                "/drive/v3/changes",
+                params={"pageToken": start, "fields": fields, "restrictToMyDrive": "true"},
+                headers=AUTH,
+            )
+        )
+        whole = answer(await api.get("/drive/v3/changes", params={"pageToken": start, "fields": fields}, headers=AUTH))
+
+    assert held["changes"] == [
+        {"fileId": kept["id"], "removed": False, "file": {"name": "Stays Home"}},
+        {"fileId": passing["id"], "removed": True},
+    ]
+    assert whole["changes"] == [
+        {"fileId": kept["id"], "removed": False, "file": {"name": "Stays Home"}},
+        {"fileId": draft["id"], "removed": False, "file": {"name": "Dov Draft v2"}},
+        {"fileId": passing["id"], "removed": False, "file": {"name": "Passing Through"}},
+    ]
+
+
+async def test_restrict_to_my_drive_on_a_shared_drives_log_or_a_watch_is_refused_by_name(
+    api: httpx.AsyncClient,
+) -> None:
+    start = str(answer(await api.get("/drive/v3/changes/startPageToken", headers=AUTH))["startPageToken"])
+    on_a_drive = await api.get(
+        "/drive/v3/changes",
+        params={"pageToken": start, "driveId": "0Asomedrive", "restrictToMyDrive": "true", "supportsAllDrives": "true"},
+        headers=AUTH,
+    )
+    watched = await api.post(
+        "/drive/v3/changes/watch",
+        params={"pageToken": start, "restrictToMyDrive": "true"},
+        json={"id": "c-held", "type": "web_hook", "address": "https://hooks.example.com/drive"},
+        headers=AUTH,
+    )
+
+    assert on_a_drive.status_code == 501 and "restrictToMyDrive" in on_a_drive.text
+    assert watched.status_code == 501 and "restrictToMyDrive" in watched.text

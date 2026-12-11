@@ -1024,10 +1024,20 @@ class DriveApi:
     # ------------------------------------------------------------------ changes and channels
 
     def feed(
-        self, email: str, drive_id: str | None, *, after: int, include_all_drives: bool, include_removed: bool = True
+        self,
+        email: str,
+        drive_id: str | None,
+        *,
+        after: int,
+        include_all_drives: bool,
+        include_removed: bool = True,
+        my_drive: str | None = None,
     ) -> list[tuple[int, wire.Change]]:
         """Every file that changed after event `after`, seen by `email`, once each at its latest change, oldest
-        first. A file deleted, or no longer theirs to see, is `removed` with no file."""
+        first. A file deleted, or no longer theirs to see, is `removed` with no file.
+
+        `my_drive` (`restrictToMyDrive`) is the caller's My Drive: only a file inside its hierarchy is listed, so a
+        file shared with them and never added to it is left out, and one that leaves it is `removed`."""
         latest: dict[str, int] = {}
         roots = set(self._drive.roots())
         for event in self._drive.store.events(since=after):
@@ -1051,8 +1061,8 @@ class DriveApi:
                 continue
             if drive_id is None and in_drive is not None and not include_all_drives:
                 continue
-            sees_now = current is not None and self._drive.role(email, current) is not None
-            saw_before = earlier is not None and self._drive.role(email, earlier) is not None
+            sees_now = current is not None and self._listed(email, current, my_drive)
+            saw_before = earlier is not None and self._listed(email, earlier, my_drive)
             if not sees_now and not saw_before:
                 continue
             stamp = (current or subject).file.modifiedTime
@@ -1066,6 +1076,15 @@ class DriveApi:
                 continue
             found.append((seq, change))
         return found
+
+    def _listed(self, email: str, stored: wire.StoredFile, my_drive: str | None) -> bool:
+        """Whether a change log read by `email` holds the file: theirs to see, and inside their My Drive when the
+        read is held to it."""
+        if self._drive.role(email, stored) is None:
+            return False
+        if my_drive is None:
+            return True
+        return stored.file.driveId is None and any(above.file.id == my_drive for above in self._drive.ancestors(stored))
 
     def _start_token(self) -> str:
         return str(self._drive.store.head() + 1)
@@ -1086,7 +1105,10 @@ class DriveApi:
 
     async def changes_list(self, request: Request, call: wire.CallQuery, caller: Caller) -> Response:
         token = self._page_token(call.pageToken)
+        restricted = call.restrictToMyDrive == "true"
         if call.driveId is not None:
+            if restricted:
+                raise wire.not_implemented("restrictToMyDrive on a shared drive's change log")
             self._member(call.driveId, caller)
         size = wire.page_size(call.pageSize, default=100, most=1000)
         mask = wire.selection(call.fields, wire.ChangeList, wire.CHANGE_LIST_DEFAULT)
@@ -1096,6 +1118,7 @@ class DriveApi:
             after=token - 1,
             include_all_drives=call.items_from_all_drives,
             include_removed=call.includeRemoved != "false",
+            my_drive=self._root(caller) if restricted else None,
         )
         start = self._start_token()
         page = every[:size]
@@ -1109,6 +1132,8 @@ class DriveApi:
         return _json(answer, mask)
 
     async def changes_watch(self, request: Request, call: wire.CallQuery, caller: Caller) -> Response:
+        if call.restrictToMyDrive == "true":
+            raise wire.not_implemented("restrictToMyDrive on changes.watch")
         token = self._page_token(call.pageToken)
         if call.driveId is not None:
             self._member(call.driveId, caller)
