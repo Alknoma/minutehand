@@ -38,7 +38,7 @@ INVALID_ATTACHMENT = "Attachment must have either a `content` or `path`."
 INVALID_IDEMPOTENCY_KEY = "Idempotency keys, if present, must have between 1 and 256 characters."
 INVALID_IDEMPOTENT_REQUEST = (
     "This idempotency key has been used with this HTTP method and endpoint within the last 24 hours, but the "
-    "request body was modified and doesn’t match the original request."
+    "request body was modified and doesn\u2019t match the original request."
 )
 NOT_FOUND = "The requested endpoint does not exist."
 

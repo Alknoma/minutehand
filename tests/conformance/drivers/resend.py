@@ -54,7 +54,12 @@ class ResendSession(Session):
         self._http.close()
 
     def _send(self, subject: str) -> str:
-        body = {"from": "Conformance <hello@conformance.example>", "to": "dana@example.com", "subject": subject, "text": subject}
+        body = {
+            "from": "Conformance <hello@conformance.example>",
+            "to": "dana@example.com",
+            "subject": subject,
+            "text": subject,
+        }
         answered = ok("emails.send", self._http.post(f"{API}/emails", json=body)).json()
         return str(answered["id"])
 

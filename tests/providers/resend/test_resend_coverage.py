@@ -27,7 +27,13 @@ def _operations() -> list[tuple[str, str]]:
     assert isinstance(found, dict)
     paths = found["paths"]
     assert isinstance(paths, dict)
-    return sorted((method.upper(), str(path)) for path, ops in paths.items() if isinstance(ops, dict) for method in ops if method in METHODS)
+    return sorted(
+        (method.upper(), str(path))
+        for path, ops in paths.items()
+        if isinstance(ops, dict)
+        for method in ops
+        if method in METHODS
+    )
 
 
 def test_the_committed_description_is_resends() -> None:
@@ -38,7 +44,7 @@ def test_the_committed_description_is_resends() -> None:
 
 
 def test_the_served_operations_are_in_the_description() -> None:
-    assert SERVED <= set(_operations())
+    assert set(_operations()) >= SERVED
 
 
 @pytest.mark.parametrize(("method", "path"), [op for op in _operations() if op not in SERVED])

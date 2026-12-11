@@ -43,7 +43,7 @@ from minutehand.ports.store import Store
 
 IDEMPOTENCY_WINDOW = timedelta(seconds=wire.IDEMPOTENCY_WINDOW_SECONDS)
 TAG_ALPHABET = re.compile(r"^[A-Za-z0-9_-]+$")
-"""A tag's name and value: "It can only contain ASCII letters (a–z, A–Z), numbers (0–9), underscores (_), or dashes (-)."
+"""A tag's name and value: "It can only contain ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-)."
 (https://resend.com/docs/api-reference/emails/send-email)."""
 
 SERVED = "POST /emails, GET /emails and GET /emails/{email_id}"
@@ -171,16 +171,22 @@ def _parsed(raw: bytes) -> wire.SendEmailIn:
     try:
         asked = wire.SendEmailIn.model_validate_json(raw or b"{}")
     except ValidationError as e:
-        missing = sorted({str(err["loc"][0]) for err in e.errors() if err["type"] == "missing" and len(err["loc"]) == 1})
+        missing = sorted(
+            {str(err["loc"][0]) for err in e.errors() if err["type"] == "missing" and len(err["loc"]) == 1}
+        )
         if missing:
             raise wire.ResendRefusal(422, "missing_required_field", wire.MISSING_REQUIRED_FIELD) from e
         raise wire.ResendRefusal(400, "validation_error", wire.VALIDATION_ERROR) from e
     if asked.template is not None:
         if asked.html is not None or asked.text is not None:
             raise wire.ResendRefusal(400, "validation_error", wire.VALIDATION_ERROR)
-        raise NotServed("POST /emails with a template: a template is a resource of the account, which a world does not hold")
+        raise NotServed(
+            "POST /emails with a template: a template is a resource of the account, which a world does not hold"
+        )
     if asked.topic_id is not None:
-        raise NotServed("POST /emails with topic_id: a topic and its contacts are resources of the account, which a world does not hold")
+        raise NotServed(
+            "POST /emails with topic_id: a topic and its contacts are resources of the account, which a world does not hold"
+        )
     for field in (asked.to, asked.cc, asked.bcc):
         if isinstance(field, list) and len(field) > wire.MAX_RECIPIENTS:
             raise wire.ResendRefusal(400, "validation_error", wire.VALIDATION_ERROR)

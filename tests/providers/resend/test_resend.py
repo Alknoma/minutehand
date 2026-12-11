@@ -86,7 +86,9 @@ class Resend:
         return [
             EmailRecord.model_validate_json(self.store.versions(e.entity)[-1].body)
             for e in self.store.events()
-            if e.entity.provider == MANIFEST.key and e.actor is Actor.AGENT and e.entity.external_id.startswith("email/")
+            if e.entity.provider == MANIFEST.key
+            and e.actor is Actor.AGENT
+            and e.entity.external_id.startswith("email/")
         ]
 
 
@@ -130,7 +132,11 @@ say(status=status, answer=answer, read_status=read.status_code, read=read.json()
     assert isinstance(answer, dict) and set(answer) == {"id"}
     [sent] = resend.sent()
     assert sent.id == answer["id"]
-    assert (sent.from_, sent.to, sent.subject) == ("Shop <hello@shop.example.com>", ["dana@example.com"], "Your invitation")
+    assert (sent.from_, sent.to, sent.subject) == (
+        "Shop <hello@shop.example.com>",
+        ["dana@example.com"],
+        "Your invitation",
+    )
     assert sent.html is not None and "join?token=t1" in sent.html
     read = heard["read"]
     assert heard["read_status"] == 200 and isinstance(read, dict)
@@ -153,9 +159,17 @@ say(missing=send({"from": "a@shop.example.com", "to": "b@example.com"}),
 
     assert heard["missing"] == [
         422,
-        {"statusCode": 422, "name": "missing_required_field", "message": "The request body is missing one or more required fields."},
+        {
+            "statusCode": 422,
+            "name": "missing_required_field",
+            "message": "The request body is missing one or more required fields.",
+        },
     ]
-    validation = {"statusCode": 400, "name": "validation_error", "message": "An error was found with one or more fields in the request."}
+    validation = {
+        "statusCode": 400,
+        "name": "validation_error",
+        "message": "An error was found with one or more fields in the request.",
+    }
     assert heard["wrong"] == [400, validation]
     assert heard["many"] == [400, validation]
     assert resend.sent() == []
@@ -173,7 +187,11 @@ say(refused=send(dict({WELCOME!r}, attachments=[{{"filename": "a.pdf"}}])),
 
     assert heard["refused"] == [
         422,
-        {"statusCode": 422, "name": "invalid_attachment", "message": "Attachment must have either a `content` or `path`."},
+        {
+            "statusCode": 422,
+            "name": "invalid_attachment",
+            "message": "Attachment must have either a `content` or `path`.",
+        },
     ]
     assert answered(heard["bad_tag"])[0] == 400
     assert resend.sent() == []
@@ -198,7 +216,11 @@ say(first=first, again=again, other=other, too_long=too_long)
     assert status == 409 and field(body, "name") == "invalid_idempotent_request"
     assert heard["too_long"] == [
         400,
-        {"statusCode": 400, "name": "invalid_idempotency_key", "message": "Idempotency keys, if present, must have between 1 and 256 characters."},
+        {
+            "statusCode": 400,
+            "name": "invalid_idempotency_key",
+            "message": "Idempotency keys, if present, must have between 1 and 256 characters.",
+        },
     ]
     assert len(resend.sent()) == 1
 
@@ -238,7 +260,12 @@ say(unknown=send(dict({WELCOME!r}, priority="high")),
     heard = await client.heard()
     await client.finished()
 
-    for name, said in (("unknown", "priority"), ("template", "template"), ("topic", "topic_id"), ("domains", "/domains")):
+    for name, said in (
+        ("unknown", "priority"),
+        ("template", "template"),
+        ("topic", "topic_id"),
+        ("domains", "/domains"),
+    ):
         status, body = answered(heard[name])
         assert status == 501, name
         assert said in str(body), name
@@ -247,6 +274,7 @@ say(unknown=send(dict({WELCOME!r}, priority="high")),
 
 def test_a_sign_in_on_resend_is_refused_at_seeding(tmp_path: Path) -> None:
     from minutehand.adapters.providers.resend.provider import build
+
     given = scenario().model_copy(update={"sign_ins": [SignIn(provider=MANIFEST.key, credential=KEY, person="ines")]})
     with pytest.raises(ValueError, match="has no sign-in of its own"):
         build().seed(given, SqliteStore(tmp_path / "world.db", "run", RunClock(START)))
