@@ -1,0 +1,1885 @@
+{
+ "sources": [
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/core/7.1/core.json",
+   "title": "Core",
+   "host": "dev.azure.com",
+   "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/operations/7.1/operations.json",
+   "title": "Operations",
+   "host": "dev.azure.com",
+   "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/wit/7.1/workItemTracking.json",
+   "title": "WorkItemTracking",
+   "host": "dev.azure.com",
+   "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/work/7.1/work.json",
+   "title": "Work",
+   "host": "dev.azure.com",
+   "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/graph/7.1/graph.json",
+   "title": "Graph",
+   "host": "vssps.dev.azure.com",
+   "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/memberEntitlementManagement/7.1/memberEntitlementManagement.json",
+   "title": "MemberEntitlementManagement",
+   "host": "vsaex.dev.azure.com",
+   "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/security/7.1/security.json",
+   "title": "Security",
+   "host": "dev.azure.com",
+   "version": "7.1"
+  }
+ ],
+ "fetched": "2026-12-16",
+ "commit": "adb28786a3e9349d5b3deb43eb2134b682c33bb2",
+ "selection": "Every operation of these seven api-version 7.1 descriptions, keyed by host and path template; `query` is each documented query parameter but api-version, `body` each top-level property of a documented object body (none for a JSON Patch array).",
+ "paths": {
+  "dev.azure.com/{organization}/_apis/process/processes": {
+   "GET": {
+    "operationId": "Processes_List",
+    "summary": "Get a list of processes."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/process/processes/{processId}": {
+   "GET": {
+    "operationId": "Processes_Get",
+    "summary": "Get a process by ID."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects": {
+   "GET": {
+    "operationId": "Projects_List",
+    "summary": "Get all projects in the organization that the authenticated user has access to.",
+    "query": [
+     "stateFilter",
+     "$top",
+     "$skip",
+     "continuationToken",
+     "getDefaultTeamImageUrl"
+    ]
+   },
+   "POST": {
+    "operationId": "Projects_Create",
+    "summary": "Queues a project to be created. Use the [GetOperation](../../operations/operatio",
+    "body": [
+     "_links",
+     "abbreviation",
+     "capabilities",
+     "defaultTeam",
+     "defaultTeamImageUrl",
+     "description",
+     "id",
+     "lastUpdateTime",
+     "name",
+     "revision",
+     "state",
+     "url",
+     "visibility"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}": {
+   "GET": {
+    "operationId": "Projects_Get",
+    "summary": "Get project with the specified id or name, optionally including capabilities.",
+    "query": [
+     "includeCapabilities",
+     "includeHistory"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Projects_Delete",
+    "summary": "Queues a project to be deleted. Use the [GetOperation](../../operations/operatio"
+   },
+   "PATCH": {
+    "operationId": "Projects_Update",
+    "summary": "Update an existing project's name, abbreviation, description, or restore a proje",
+    "body": [
+     "_links",
+     "abbreviation",
+     "capabilities",
+     "defaultTeam",
+     "defaultTeamImageUrl",
+     "description",
+     "id",
+     "lastUpdateTime",
+     "name",
+     "revision",
+     "state",
+     "url",
+     "visibility"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}/avatar": {
+   "DELETE": {
+    "operationId": "Avatar_Remove Project Avatar",
+    "summary": "Removes the avatar for the project."
+   },
+   "PUT": {
+    "operationId": "Avatar_Set Project Avatar",
+    "summary": "Sets the avatar for the project.",
+    "body": [
+     "image"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}/categorizedteams/": {
+   "GET": {
+    "operationId": "Categorized Teams_Get",
+    "summary": "Gets list of user readable teams in a project and teams user is member of (exclu",
+    "query": [
+     "$expandIdentity",
+     "$top",
+     "$skip"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}/properties": {
+   "GET": {
+    "operationId": "Projects_Get Project Properties",
+    "summary": "Get a collection of team project properties.",
+    "query": [
+     "keys"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Projects_Set Project Properties",
+    "summary": "Create, update, and delete team project properties."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}/teams": {
+   "POST": {
+    "operationId": "Teams_Create",
+    "summary": "Create a team in a team project.\n\nPossible failure scenarios\nInvalid project nam",
+    "body": [
+     "description",
+     "id",
+     "identity",
+     "identityUrl",
+     "name",
+     "projectId",
+     "projectName",
+     "url"
+    ]
+   },
+   "GET": {
+    "operationId": "Teams_Get Teams",
+    "summary": "Get a list of teams.",
+    "query": [
+     "$mine",
+     "$top",
+     "$skip",
+     "$expandIdentity"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}/teams/{teamId}": {
+   "DELETE": {
+    "operationId": "Teams_Delete",
+    "summary": "Delete a team."
+   },
+   "GET": {
+    "operationId": "Teams_Get",
+    "summary": "Get a specific team.",
+    "query": [
+     "$expandIdentity"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Teams_Update",
+    "summary": "Update a team's name and/or description.",
+    "body": [
+     "description",
+     "id",
+     "identity",
+     "identityUrl",
+     "name",
+     "projectId",
+     "projectName",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/projects/{projectId}/teams/{teamId}/members": {
+   "GET": {
+    "operationId": "Teams_Get Team Members With Extended Properties",
+    "summary": "Get a list of members for a specific team.",
+    "query": [
+     "$top",
+     "$skip"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/teams": {
+   "GET": {
+    "operationId": "Teams_Get All Teams",
+    "summary": "Get a list of all teams.",
+    "query": [
+     "$mine",
+     "$top",
+     "$skip",
+     "$expandIdentity"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/operations/{operationId}": {
+   "GET": {
+    "operationId": "Operations_Get",
+    "summary": "Gets an operation from the operationId using the given pluginId.\n\nSome scenarios",
+    "query": [
+     "pluginId"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/wit/artifactlinktypes": {
+   "GET": {
+    "operationId": "Artifact Link Types_List",
+    "summary": "Get the list of work item tracking outbound artifact link types."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/wit/workitemicons": {
+   "GET": {
+    "operationId": "Work Item Icons_List",
+    "summary": "Get a list of all work item icons."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/wit/workitemicons/{icon}": {
+   "GET": {
+    "operationId": "Work Item Icons_Get",
+    "summary": "Get a work item icon given the friendly name and icon color.",
+    "query": [
+     "color",
+     "v"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/wit/workitemrelationtypes": {
+   "GET": {
+    "operationId": "Work Item Relation Types_List",
+    "summary": "Gets the work item relation types."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/wit/workitemrelationtypes/{relation}": {
+   "GET": {
+    "operationId": "Work Item Relation Types_Get",
+    "summary": "Gets the work item relation type definition."
+   }
+  },
+  "dev.azure.com/{organization}/_apis/wit/workitemtransitions": {
+   "GET": {
+    "operationId": "Work Item Transitions_List",
+    "summary": "Returns the next state on the given work item IDs.",
+    "query": [
+     "ids",
+     "action"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/work/accountmyworkrecentactivity": {
+   "GET": {
+    "operationId": "Account My Work Recent Activity_List",
+    "summary": "Gets recent work item activities"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/artifacturiquery": {
+   "POST": {
+    "operationId": "Artifact Uri Query_Query",
+    "summary": "Queries work items linked to a given list of artifact URI.",
+    "body": [
+     "artifactUris"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/attachments": {
+   "POST": {
+    "operationId": "Attachments_Create",
+    "summary": "Uploads an attachment.\n\nOn accounts with higher attachment upload limits (>130MB",
+    "query": [
+     "fileName",
+     "uploadType",
+     "areaPath"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/attachments/{id}": {
+   "GET": {
+    "operationId": "Attachments_Get",
+    "summary": "Downloads an attachment.",
+    "query": [
+     "fileName",
+     "download"
+    ]
+   },
+   "PUT": {
+    "operationId": "Attachments_Upload Chunk",
+    "summary": "Uploads an attachment chunk.\n\nBefore performing [**Upload a Chunk**](#upload-a-c",
+    "query": [
+     "fileName"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/classificationnodes": {
+   "GET": {
+    "operationId": "Classification Nodes_Get Root Nodes",
+    "summary": "Gets root classification nodes under the project.",
+    "query": [
+     "$depth"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/classificationnodes/{structureGroup}/{path}": {
+   "POST": {
+    "operationId": "Classification Nodes_Create Or Update",
+    "summary": "Create new or update an existing classification node.",
+    "body": [
+     "_links",
+     "attributes",
+     "children",
+     "hasChildren",
+     "id",
+     "identifier",
+     "name",
+     "path",
+     "structureType",
+     "url"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Classification Nodes_Delete",
+    "summary": "Delete an existing classification node.",
+    "query": [
+     "$reclassifyId"
+    ]
+   },
+   "GET": {
+    "operationId": "Classification Nodes_Get",
+    "summary": "Gets the classification node for a given node path.",
+    "query": [
+     "$depth"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Classification Nodes_Update",
+    "summary": "Update an existing classification node.",
+    "body": [
+     "_links",
+     "attributes",
+     "children",
+     "hasChildren",
+     "id",
+     "identifier",
+     "name",
+     "path",
+     "structureType",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/fields": {
+   "POST": {
+    "operationId": "Fields_Create",
+    "summary": "Create a new field.",
+    "body": [
+     "_links",
+     "canSortBy",
+     "description",
+     "isDeleted",
+     "isIdentity",
+     "isLocked",
+     "isPicklist",
+     "isPicklistSuggested",
+     "isQueryable",
+     "name",
+     "picklistId",
+     "readOnly",
+     "referenceName",
+     "supportedOperations",
+     "type",
+     "url",
+     "usage"
+    ]
+   },
+   "GET": {
+    "operationId": "Fields_List",
+    "summary": "Returns information for all fields. The project ID/name parameter is optional.",
+    "query": [
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/fields/{fieldNameOrRefName}": {
+   "DELETE": {
+    "operationId": "Fields_Delete",
+    "summary": "Deletes the field. To undelete a filed, see \"Update Field\" API."
+   },
+   "GET": {
+    "operationId": "Fields_Get",
+    "summary": "Gets information on a specific field."
+   },
+   "PATCH": {
+    "operationId": "Fields_Update",
+    "summary": "Update a field.",
+    "body": [
+     "isDeleted",
+     "isLocked"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/projectprocessmigration": {
+   "POST": {
+    "operationId": "Project Process Migration_Migrate Projects Process",
+    "summary": "Migrates a project to a different process within the same OOB type. For example,",
+    "body": [
+     "typeId"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/queries": {
+   "GET": {
+    "operationId": "Queries_List",
+    "summary": "Gets the root queries and their children",
+    "query": [
+     "$expand",
+     "$depth",
+     "$includeDeleted"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/queries/{query}": {
+   "POST": {
+    "operationId": "Queries_Create",
+    "summary": "Creates a query, or moves a query.\n\nLearn more about Work Item Query Language (W",
+    "query": [
+     "validateWiqlOnly"
+    ],
+    "body": [
+     "_links",
+     "children",
+     "clauses",
+     "columns",
+     "createdBy",
+     "createdDate",
+     "filterOptions",
+     "hasChildren",
+     "id",
+     "isDeleted",
+     "isFolder",
+     "isInvalidSyntax",
+     "isPublic",
+     "lastExecutedBy",
+     "lastExecutedDate",
+     "lastModifiedBy",
+     "lastModifiedDate",
+     "linkClauses",
+     "name",
+     "path",
+     "queryRecursionOption",
+     "queryType",
+     "sortColumns",
+     "sourceClauses",
+     "targetClauses",
+     "url",
+     "wiql"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Queries_Delete",
+    "summary": "Delete a query or a folder. This deletes any permission change on the deleted qu"
+   },
+   "GET": {
+    "operationId": "Queries_Get",
+    "summary": "Retrieves an individual query and its children",
+    "query": [
+     "$expand",
+     "$depth",
+     "$includeDeleted",
+     "$useIsoDateFormat"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Queries_Update",
+    "summary": "Update a query or a folder. This allows you to update, rename and move queries a",
+    "query": [
+     "$undeleteDescendants"
+    ],
+    "body": [
+     "_links",
+     "children",
+     "clauses",
+     "columns",
+     "createdBy",
+     "createdDate",
+     "filterOptions",
+     "hasChildren",
+     "id",
+     "isDeleted",
+     "isFolder",
+     "isInvalidSyntax",
+     "isPublic",
+     "lastExecutedBy",
+     "lastExecutedDate",
+     "lastModifiedBy",
+     "lastModifiedDate",
+     "linkClauses",
+     "name",
+     "path",
+     "queryRecursionOption",
+     "queryType",
+     "sortColumns",
+     "sourceClauses",
+     "targetClauses",
+     "url",
+     "wiql"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/queriesbatch": {
+   "POST": {
+    "operationId": "Queries_Get Queries Batch",
+    "summary": "Gets a list of queries by ids (Maximum 1000)",
+    "body": [
+     "$expand",
+     "errorPolicy",
+     "ids"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/recyclebin": {
+   "GET": {
+    "operationId": "Recyclebin_Get Deleted Work Item Shallow References",
+    "summary": "Gets a list of the IDs and the URLs of the deleted the work items in the Recycle"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/recyclebin/{id}": {
+   "DELETE": {
+    "operationId": "Recyclebin_Destroy Work Item",
+    "summary": "Destroys the specified work item permanently from the Recycle Bin. This action c"
+   },
+   "GET": {
+    "operationId": "Recyclebin_Get",
+    "summary": "Gets a deleted work item from Recycle Bin."
+   },
+   "PATCH": {
+    "operationId": "Recyclebin_Restore Work Item",
+    "summary": "Restores the deleted work item from Recycle Bin.",
+    "body": [
+     "isDeleted"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/reporting/workitemlinks": {
+   "GET": {
+    "operationId": "Reporting Work Item Links_Get",
+    "summary": "Get a batch of work item links",
+    "query": [
+     "linkTypes",
+     "types",
+     "continuationToken",
+     "startDateTime"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/reporting/workitemrevisions": {
+   "GET": {
+    "operationId": "Reporting Work Item Revisions_Read Reporting Revisions Get",
+    "summary": "Get a batch of work item revisions with the option of including deleted items",
+    "query": [
+     "fields",
+     "types",
+     "continuationToken",
+     "startDateTime",
+     "includeIdentityRef",
+     "includeDeleted",
+     "includeTagRef",
+     "includeLatestOnly",
+     "$expand",
+     "includeDiscussionChangesOnly",
+     "$maxPageSize"
+    ]
+   },
+   "POST": {
+    "operationId": "Reporting Work Item Revisions_Read Reporting Revisions Post",
+    "summary": "Get a batch of work item revisions. This request may be used if your list of fie",
+    "query": [
+     "continuationToken",
+     "startDateTime",
+     "$expand"
+    ],
+    "body": [
+     "fields",
+     "includeDeleted",
+     "includeIdentityRef",
+     "includeLatestOnly",
+     "includeTagRef",
+     "types"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/reporting/workItemRevisions/discussions": {
+   "GET": {
+    "operationId": "Work Item Revisions Discussions_Read Reporting Discussions",
+    "summary": "",
+    "query": [
+     "continuationToken",
+     "$maxPageSize"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/sendmail": {
+   "POST": {
+    "operationId": "Send Mail_Send Mail",
+    "summary": "RESTful method to send mail for selected/queried work items.",
+    "body": [
+     "fields",
+     "ids",
+     "message",
+     "persistenceId",
+     "projectId",
+     "sortFields",
+     "tempQueryId",
+     "wiql"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/tags": {
+   "GET": {
+    "operationId": "Tags_List",
+    "summary": "Get all the tags for the project."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/tags/{tagIdOrName}": {
+   "DELETE": {
+    "operationId": "Tags_Delete",
+    "summary": "Delete the tag for the project. Please note, that the deleted tag will be remove"
+   },
+   "GET": {
+    "operationId": "Tags_Get",
+    "summary": "Get the tag for the project."
+   },
+   "PATCH": {
+    "operationId": "Tags_Update",
+    "summary": "Update the tag for the project.",
+    "body": [
+     "id",
+     "lastUpdated",
+     "name",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/tempqueries": {
+   "POST": {
+    "operationId": "Temp Queries_Create",
+    "summary": "Creates a temporary query\n\nLearn more about Work Item Query Language (WIQL) synt",
+    "body": [
+     "_links",
+     "url",
+     "wiql"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitems": {
+   "GET": {
+    "operationId": "Work Items_List",
+    "summary": "Returns a list of work items (Maximum 200)",
+    "query": [
+     "ids",
+     "fields",
+     "asOf",
+     "$expand",
+     "errorPolicy"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitems/${type}": {
+   "POST": {
+    "operationId": "Work Items_Create",
+    "summary": "Creates a single work item.",
+    "query": [
+     "validateOnly",
+     "bypassRules",
+     "suppressNotifications",
+     "$expand"
+    ]
+   },
+   "GET": {
+    "operationId": "Work Items_Get Work Item Template",
+    "summary": "Returns a single work item from a template.",
+    "query": [
+     "fields",
+     "asOf",
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitems/{id}": {
+   "DELETE": {
+    "operationId": "Work Items_Delete",
+    "summary": "Deletes the specified work item and sends it to the Recycle Bin, so that it can ",
+    "query": [
+     "destroy"
+    ]
+   },
+   "GET": {
+    "operationId": "Work Items_Get Work Item",
+    "summary": "Returns a single work item.",
+    "query": [
+     "fields",
+     "asOf",
+     "$expand"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Work Items_Update",
+    "summary": "Updates a single work item.",
+    "query": [
+     "validateOnly",
+     "bypassRules",
+     "suppressNotifications",
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{id}/revisions": {
+   "GET": {
+    "operationId": "Revisions_List",
+    "summary": "Returns the list of fully hydrated work item revisions, paged.",
+    "query": [
+     "$top",
+     "$skip",
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{id}/revisions/{revisionNumber}": {
+   "GET": {
+    "operationId": "Revisions_Get",
+    "summary": "Returns a fully hydrated work item for the requested revision",
+    "query": [
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{id}/updates": {
+   "GET": {
+    "operationId": "Updates_List",
+    "summary": "Returns a the deltas between work item revisions",
+    "query": [
+     "$top",
+     "$skip"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{id}/updates/{updateNumber}": {
+   "GET": {
+    "operationId": "Updates_Get",
+    "summary": "Returns a single update for a work item"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments": {
+   "POST": {
+    "operationId": "Comments_Add Comment",
+    "summary": "Add a comment on a work item.",
+    "body": [
+     "text"
+    ]
+   },
+   "GET": {
+    "operationId": "Comments_Get Comments Batch",
+    "summary": "Returns a list of work item comments by ids.",
+    "query": [
+     "ids",
+     "includeDeleted",
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments/{commentId}": {
+   "DELETE": {
+    "operationId": "Comments_Delete",
+    "summary": "Delete a comment on a work item."
+   },
+   "GET": {
+    "operationId": "Comments_Get Comment",
+    "summary": "Returns a work item comment.",
+    "query": [
+     "includeDeleted",
+     "$expand"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Comments_Update Comment",
+    "summary": "Update a comment on a work item.",
+    "body": [
+     "text"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments/{commentId}/reactions": {
+   "GET": {
+    "operationId": "Comments Reactions_List",
+    "summary": "Gets reactions of a comment."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments/{commentId}/reactions/{reactionType}": {
+   "PUT": {
+    "operationId": "Comments Reactions_Create",
+    "summary": "Adds a new reaction to a comment."
+   },
+   "DELETE": {
+    "operationId": "Comments Reactions_Delete",
+    "summary": "Deletes an existing reaction on a comment."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments/{commentId}/reactions/{reactionType}/users": {
+   "GET": {
+    "operationId": "Comment Reactions Engaged Users_List",
+    "summary": "Get users who reacted on the comment.",
+    "query": [
+     "$top",
+     "$skip"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments/{commentId}/versions": {
+   "GET": {
+    "operationId": "Comments Versions_List",
+    "summary": ""
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workItems/{workItemId}/comments/{commentId}/versions/{version}": {
+   "GET": {
+    "operationId": "Comments Versions_Get",
+    "summary": ""
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemsbatch": {
+   "POST": {
+    "operationId": "Work Items_Get Work Items Batch",
+    "summary": "Gets work items for a list of work item ids (Maximum 200)",
+    "body": [
+     "$expand",
+     "asOf",
+     "errorPolicy",
+     "fields",
+     "ids"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemsdelete": {
+   "POST": {
+    "operationId": "Work Items_Delete Work Items",
+    "summary": "Deletes specified work items and sends them to the Recycle Bin, so that it can b",
+    "body": [
+     "destroy",
+     "ids",
+     "skipNotifications"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypecategories": {
+   "GET": {
+    "operationId": "Work Item Type Categories_List",
+    "summary": "Get all work item type categories."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypecategories/{category}": {
+   "GET": {
+    "operationId": "Work Item Type Categories_Get",
+    "summary": "Get specific work item type category by name."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypes": {
+   "GET": {
+    "operationId": "Work Item Types_List",
+    "summary": "Returns the list of work item types"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypes/{type}": {
+   "GET": {
+    "operationId": "Work Item Types_Get",
+    "summary": "Returns a work item type definition."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypes/{type}/fields": {
+   "GET": {
+    "operationId": "Work Item Types Field_List",
+    "summary": "Get a list of fields for a work item type with detailed references.",
+    "query": [
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypes/{type}/fields/{field}": {
+   "GET": {
+    "operationId": "Work Item Types Field_Get",
+    "summary": "Get a field for a work item type with detailed references.",
+    "query": [
+     "$expand"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypes/{type}/states": {
+   "GET": {
+    "operationId": "Work Item Type States_List",
+    "summary": "Returns the state names and colors for a work item type."
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/wit/templates": {
+   "POST": {
+    "operationId": "Templates_Create",
+    "summary": "Creates a template",
+    "body": [
+     "_links",
+     "description",
+     "fields",
+     "id",
+     "name",
+     "url",
+     "workItemTypeName"
+    ]
+   },
+   "GET": {
+    "operationId": "Templates_List",
+    "summary": "Gets template",
+    "query": [
+     "workitemtypename"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/wit/templates/{templateId}": {
+   "DELETE": {
+    "operationId": "Templates_Delete",
+    "summary": "Deletes the template with given id"
+   },
+   "GET": {
+    "operationId": "Templates_Get",
+    "summary": "Gets the template with specified id"
+   },
+   "PUT": {
+    "operationId": "Templates_Replace Template",
+    "summary": "Replace template contents",
+    "body": [
+     "_links",
+     "description",
+     "fields",
+     "id",
+     "name",
+     "url",
+     "workItemTypeName"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/wit/wiql": {
+   "POST": {
+    "operationId": "Wiql_Query By Wiql",
+    "summary": "Gets the results of the query given its WIQL.",
+    "query": [
+     "timePrecision",
+     "$top"
+    ],
+    "body": [
+     "query"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/wit/wiql/{id}": {
+   "GET": {
+    "operationId": "Wiql_Query By Id",
+    "summary": "Gets the results of the query given the query ID.",
+    "query": [
+     "timePrecision",
+     "$top"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/boardcolumns": {
+   "GET": {
+    "operationId": "Boardcolumns_List",
+    "summary": "Get available board columns in a project"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/boardrows": {
+   "GET": {
+    "operationId": "Boardrows_List",
+    "summary": "Get available board rows in a project"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/iterations/{iterationId}/iterationcapacities": {
+   "GET": {
+    "operationId": "Iterationcapacities_Get",
+    "summary": "Get an iteration's capacity for all teams in iteration"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/plans": {
+   "POST": {
+    "operationId": "Plans_Create",
+    "summary": "Add a new plan for the team",
+    "body": [
+     "description",
+     "name",
+     "properties",
+     "type"
+    ]
+   },
+   "GET": {
+    "operationId": "Plans_List",
+    "summary": "Get the information for all the plans configured for the given team"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/plans/{id}": {
+   "DELETE": {
+    "operationId": "Plans_Delete",
+    "summary": "Delete the specified plan"
+   },
+   "GET": {
+    "operationId": "Plans_Get",
+    "summary": "Get the information for the specified plan"
+   },
+   "PUT": {
+    "operationId": "Plans_Update",
+    "summary": "Update the information for the specified plan",
+    "body": [
+     "description",
+     "name",
+     "properties",
+     "revision",
+     "type"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/plans/{id}/deliverytimeline": {
+   "GET": {
+    "operationId": "Deliverytimeline_Get",
+    "summary": "Get Delivery View Data",
+    "query": [
+     "revision",
+     "startDate",
+     "endDate"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/_apis/work/processconfiguration": {
+   "GET": {
+    "operationId": "Processconfiguration_Get",
+    "summary": "Get process configuration"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/backlogconfiguration": {
+   "GET": {
+    "operationId": "Backlogconfiguration_Get",
+    "summary": "Gets backlog configuration for a team"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/backlogs": {
+   "GET": {
+    "operationId": "Backlogs_List",
+    "summary": "List all backlog levels"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/backlogs/{backlogId}/workItems": {
+   "GET": {
+    "operationId": "Backlogs_Get Backlog Level Work Items",
+    "summary": "Get a list of work items within a backlog level"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/backlogs/{id}": {
+   "GET": {
+    "operationId": "Backlogs_Get Backlog",
+    "summary": "Get a backlog level"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards": {
+   "GET": {
+    "operationId": "Boards_List",
+    "summary": "Get boards"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/boardusersettings": {
+   "GET": {
+    "operationId": "Boardusersettings_Get",
+    "summary": "Get board user settings for a board id"
+   },
+   "PATCH": {
+    "operationId": "Boardusersettings_Update",
+    "summary": "Update board user settings for the board id\n\nWe don't want stakeholders to updat"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/cardrulesettings": {
+   "GET": {
+    "operationId": "Cardrulesettings_Get",
+    "summary": "Get board card Rule settings for the board id or board by name"
+   },
+   "PATCH": {
+    "operationId": "Cardrulesettings_Update Board Card Rule Settings",
+    "summary": "Update board card Rule settings for the board id or board by name",
+    "body": [
+     "_links",
+     "rules",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/cardsettings": {
+   "GET": {
+    "operationId": "Cardsettings_Get",
+    "summary": "Get board card settings for the board id or board by name"
+   },
+   "PUT": {
+    "operationId": "Cardsettings_Update Board Card Settings",
+    "summary": "Update board card settings for the board id or board by name",
+    "body": [
+     "cards"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/chartimages/{name}": {
+   "GET": {
+    "operationId": "Chartimages_Get Board Chart Image",
+    "summary": "Get a board chart image.",
+    "query": [
+     "width",
+     "height",
+     "showDetails",
+     "title"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/charts": {
+   "GET": {
+    "operationId": "Charts_List",
+    "summary": "Get board charts"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/charts/{name}": {
+   "GET": {
+    "operationId": "Charts_Get",
+    "summary": "Get a board chart"
+   },
+   "PATCH": {
+    "operationId": "Charts_Update",
+    "summary": "Update a board chart",
+    "body": [
+     "_links",
+     "name",
+     "settings",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/columns": {
+   "GET": {
+    "operationId": "Columns_List",
+    "summary": "Get columns on a board"
+   },
+   "PUT": {
+    "operationId": "Columns_Update",
+    "summary": "Update columns on a board"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{board}/rows": {
+   "GET": {
+    "operationId": "Rows_List",
+    "summary": "Get rows on a board"
+   },
+   "PUT": {
+    "operationId": "Rows_Update",
+    "summary": "Update rows on a board"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/{id}": {
+   "GET": {
+    "operationId": "Boards_Get",
+    "summary": "Get board"
+   },
+   "PUT": {
+    "operationId": "Boards_Set Board Options",
+    "summary": "Update board options"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/boards/boardparents": {
+   "GET": {
+    "operationId": "Boardparents_List",
+    "summary": "Returns the list of parent field filter model for the given list of workitem ids",
+    "query": [
+     "childBacklogContextCategoryRefName",
+     "workitemIds"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/iterations/{iterationId}/chartimages/{name}": {
+   "GET": {
+    "operationId": "Chartimages_Get Iteration Chart Image",
+    "summary": "Get an iteration chart image.",
+    "query": [
+     "width",
+     "height",
+     "showDetails",
+     "title"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/iterations/{iterationId}/workitemsorder": {
+   "PATCH": {
+    "operationId": "Workitemsorder_Reorder Iteration Work Items",
+    "summary": "Reorder Sprint Backlog/Taskboard Work Items",
+    "body": [
+     "ids",
+     "iterationPath",
+     "nextId",
+     "parentId",
+     "previousId"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/iterations/chartimages/{name}": {
+   "GET": {
+    "operationId": "Chartimages_Get Iterations Chart Image",
+    "summary": "Get an iterations chart image.",
+    "query": [
+     "iterationsNumber",
+     "width",
+     "height",
+     "showDetails",
+     "title"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/taskboard/cardrulesettings": {
+   "PATCH": {
+    "operationId": "Cardrulesettings_Update Taskboard Card Rule Settings",
+    "summary": "Update taskboard card Rule settings",
+    "body": [
+     "_links",
+     "rules",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/taskboard/cardsettings": {
+   "PUT": {
+    "operationId": "Cardsettings_Update Taskboard Card Settings",
+    "summary": "Update taskboard card settings",
+    "body": [
+     "cards"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/taskboardcolumns": {
+   "GET": {
+    "operationId": "Taskboard Columns_Get",
+    "summary": ""
+   },
+   "PUT": {
+    "operationId": "Taskboard Columns_Update",
+    "summary": ""
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/taskboardworkitems/{iterationId}": {
+   "GET": {
+    "operationId": "Taskboard Work Items_List",
+    "summary": ""
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/taskboardworkitems/{iterationId}/{workItemId}": {
+   "PATCH": {
+    "operationId": "Taskboard Work Items_Update",
+    "summary": "",
+    "body": [
+     "newColumn"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings": {
+   "GET": {
+    "operationId": "Teamsettings_Get",
+    "summary": "Get a team's settings"
+   },
+   "PATCH": {
+    "operationId": "Teamsettings_Update",
+    "summary": "Update a team's settings",
+    "body": [
+     "backlogIteration",
+     "backlogVisibilities",
+     "bugsBehavior",
+     "defaultIteration",
+     "defaultIterationMacro",
+     "workingDays"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/iterations": {
+   "GET": {
+    "operationId": "Iterations_List",
+    "summary": "Get a team's iterations using timeframe filter",
+    "query": [
+     "$timeframe"
+    ]
+   },
+   "POST": {
+    "operationId": "Iterations_Post Team Iteration",
+    "summary": "Add an iteration to the team",
+    "body": [
+     "_links",
+     "attributes",
+     "id",
+     "name",
+     "path",
+     "url"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/iterations/{id}": {
+   "DELETE": {
+    "operationId": "Iterations_Delete",
+    "summary": "Delete a team's iteration by iterationId"
+   },
+   "GET": {
+    "operationId": "Iterations_Get",
+    "summary": "Get team's iteration by iterationId"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/iterations/{iterationId}/capacities": {
+   "GET": {
+    "operationId": "Capacities_Get Capacities With Identity Ref And Totals",
+    "summary": "Get a team's capacity including total capacity and days off"
+   },
+   "PUT": {
+    "operationId": "Capacities_Replace Capacities With Identity Ref",
+    "summary": "Replace a team's capacity"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/iterations/{iterationId}/capacities/{teamMemberId}": {
+   "GET": {
+    "operationId": "Capacities_Get Capacity With Identity Ref",
+    "summary": "Get a team member's capacity"
+   },
+   "PATCH": {
+    "operationId": "Capacities_Update",
+    "summary": "Update a team member's capacity",
+    "body": [
+     "activities",
+     "daysOff"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/iterations/{iterationId}/teamdaysoff": {
+   "GET": {
+    "operationId": "Teamdaysoff_Get",
+    "summary": "Get team's days off for an iteration"
+   },
+   "PATCH": {
+    "operationId": "Teamdaysoff_Update",
+    "summary": "Set a team's days off for an iteration",
+    "body": [
+     "daysOff"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/iterations/{iterationId}/workitems": {
+   "GET": {
+    "operationId": "Iterations_Get Iteration Work Items",
+    "summary": "Get work items for iteration"
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/teamsettings/teamfieldvalues": {
+   "GET": {
+    "operationId": "Teamfieldvalues_Get",
+    "summary": "Get a collection of team field values"
+   },
+   "PATCH": {
+    "operationId": "Teamfieldvalues_Update",
+    "summary": "Update team field values",
+    "body": [
+     "defaultValue",
+     "values"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/{project}/{team}/_apis/work/workitemsorder": {
+   "PATCH": {
+    "operationId": "Workitemsorder_Reorder Backlog Work Items",
+    "summary": "Reorder Product Backlog/Boards Work Items",
+    "body": [
+     "ids",
+     "iterationPath",
+     "nextId",
+     "parentId",
+     "previousId"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/descriptors/{storageKey}": {
+   "GET": {
+    "operationId": "Descriptors_Get",
+    "summary": "Resolve a storage key to a descriptor"
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/groups": {
+   "POST": {
+    "operationId": "Groups_Create",
+    "summary": "Create a new Azure DevOps group or materialize an existing AAD group.\n\nThe body ",
+    "query": [
+     "scopeDescriptor",
+     "groupDescriptors"
+    ],
+    "body": [
+     "storageKey"
+    ]
+   },
+   "GET": {
+    "operationId": "Groups_List",
+    "summary": "Gets a list of all groups in the current scope (usually organization or account)",
+    "query": [
+     "scopeDescriptor",
+     "subjectTypes",
+     "continuationToken"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/groups/{groupDescriptor}": {
+   "DELETE": {
+    "operationId": "Groups_Delete",
+    "summary": "Removes an Azure DevOps group from all of its parent groups.\n\nThe group will sti"
+   },
+   "GET": {
+    "operationId": "Groups_Get",
+    "summary": "Get a group by its descriptor.\n\nThe group will be returned even if it has been d"
+   },
+   "PATCH": {
+    "operationId": "Groups_Update",
+    "summary": "Update the properties of an Azure DevOps group.\n\nCurrently limited to only chang"
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/Memberships/{subjectDescriptor}": {
+   "GET": {
+    "operationId": "Memberships_List",
+    "summary": "Get all the memberships where this descriptor is a member in the relationship.\n\n",
+    "query": [
+     "direction",
+     "depth"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/memberships/{subjectDescriptor}/{containerDescriptor}": {
+   "PUT": {
+    "operationId": "Memberships_Add",
+    "summary": "Create a new membership between a container and subject."
+   },
+   "GET": {
+    "operationId": "Memberships_Get",
+    "summary": "Get a membership relationship between a container and subject."
+   },
+   "DELETE": {
+    "operationId": "Memberships_Remove Membership",
+    "summary": "Deletes a membership between a container and subject."
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/membershipstates/{subjectDescriptor}": {
+   "GET": {
+    "operationId": "Membership States_Get",
+    "summary": "Check whether a subject is active or inactive."
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/requestaccess": {
+   "POST": {
+    "operationId": "Request Access_Request Access",
+    "summary": "",
+    "body": [
+     "first",
+     "hasValues",
+     "item",
+     "last",
+     "next",
+     "parent",
+     "path",
+     "previous",
+     "root",
+     "type"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/serviceprincipals": {
+   "POST": {
+    "operationId": "Service Principals_Create",
+    "summary": "Materialize an existing AAD service principal into the ADO account.\n\nNOTE: Creat",
+    "query": [
+     "groupDescriptors"
+    ],
+    "body": [
+     "storageKey"
+    ]
+   },
+   "GET": {
+    "operationId": "Service Principals_List",
+    "summary": "Get a list of all service principals in a given scope.\n\nSince the list of servic",
+    "query": [
+     "continuationToken",
+     "scopeDescriptor"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/serviceprincipals/{servicePrincipalDescriptor}": {
+   "DELETE": {
+    "operationId": "Service Principals_Delete",
+    "summary": "Disables a service principal.\n\nThe service principal will still be visible, but "
+   },
+   "GET": {
+    "operationId": "Service Principals_Get",
+    "summary": "Get a service principal by its descriptor."
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/storagekeys/{subjectDescriptor}": {
+   "GET": {
+    "operationId": "Storage Keys_Get",
+    "summary": "Resolve a descriptor to a storage key."
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/subjectlookup": {
+   "POST": {
+    "operationId": "Subject Lookup_Lookup Subjects",
+    "summary": "Resolve descriptors to users, groups or scopes (Subjects) in a batch.",
+    "body": [
+     "lookupKeys"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/subjectquery": {
+   "POST": {
+    "operationId": "Subject Query_Query",
+    "summary": "Search for Azure Devops users, or/and groups. Results will be returned in a batc",
+    "body": [
+     "query",
+     "scopeDescriptor",
+     "subjectKind"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/Subjects/{subjectDescriptor}/avatars": {
+   "DELETE": {
+    "operationId": "Avatars_Delete",
+    "summary": ""
+   },
+   "GET": {
+    "operationId": "Avatars_Get",
+    "summary": "",
+    "query": [
+     "size",
+     "format"
+    ]
+   },
+   "PUT": {
+    "operationId": "Avatars_Set Avatar",
+    "summary": "",
+    "body": [
+     "isAutoGenerated",
+     "size",
+     "timeStamp",
+     "value"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/users": {
+   "POST": {
+    "operationId": "Users_Create",
+    "summary": "Materialize an existing AAD or MSA user into the ADO account.\n\nNOTE: Created use",
+    "query": [
+     "groupDescriptors"
+    ],
+    "body": [
+     "storageKey"
+    ]
+   },
+   "GET": {
+    "operationId": "Users_List",
+    "summary": "Get a list of all users in a given scope.\n\nSince the list of users may be large,",
+    "query": [
+     "subjectTypes",
+     "continuationToken",
+     "scopeDescriptor"
+    ]
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/users/{userDescriptor}": {
+   "DELETE": {
+    "operationId": "Users_Delete",
+    "summary": "Disables a user.\n\nThe user will still be visible, but membership checks for the "
+   },
+   "GET": {
+    "operationId": "Users_Get",
+    "summary": "Get a user by its descriptor."
+   },
+   "PATCH": {
+    "operationId": "Users_Update",
+    "summary": "Map an existing user to a different user.\n\nThe body of the request must be a der"
+   }
+  },
+  "vssps.dev.azure.com/{organization}/_apis/graph/Users/{userDescriptor}/providerinfo": {
+   "GET": {
+    "operationId": "Provider Info_Get",
+    "summary": ""
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/groupentitlements": {
+   "POST": {
+    "operationId": "Group Entitlements_Add",
+    "summary": "Create a group entitlement with license rule, extension rule.",
+    "query": [
+     "ruleOption"
+    ],
+    "body": [
+     "group",
+     "id",
+     "lastExecuted",
+     "licenseRule",
+     "members",
+     "projectEntitlements",
+     "status"
+    ]
+   },
+   "GET": {
+    "operationId": "Group Entitlements_List",
+    "summary": "Get the group entitlements for an account."
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/groupentitlements/{groupId}": {
+   "DELETE": {
+    "operationId": "Group Entitlements_Delete",
+    "summary": "Delete a group entitlement.",
+    "query": [
+     "ruleOption",
+     "removeGroupMembership"
+    ]
+   },
+   "GET": {
+    "operationId": "Group Entitlements_Get",
+    "summary": "Get a group entitlement.\n\nIf the group entitlement does not exist, returns null."
+   },
+   "PATCH": {
+    "operationId": "Group Entitlements_Update",
+    "summary": "Update entitlements (License Rule, Extensions Rule, Project memberships etc.) fo",
+    "query": [
+     "ruleOption"
+    ]
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/GroupEntitlements/{groupId}/members": {
+   "GET": {
+    "operationId": "Members_Get",
+    "summary": "Get direct members of a Group.",
+    "query": [
+     "maxResults",
+     "pagingToken"
+    ]
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/GroupEntitlements/{groupId}/members/{memberId}": {
+   "PUT": {
+    "operationId": "Members_Add",
+    "summary": "Add a member to a Group."
+   },
+   "DELETE": {
+    "operationId": "Members_Remove Member From Group",
+    "summary": "Remove a member from a Group."
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/memberentitlements": {
+   "GET": {
+    "operationId": "Member Entitlements_Search Member Entitlements",
+    "summary": "",
+    "query": [
+     "continuationToken",
+     "select",
+     "$filter",
+     "$orderBy"
+    ]
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/serviceprincipalentitlements": {
+   "POST": {
+    "operationId": "Service Principal Entitlements_Add",
+    "summary": "Add a service principal, assign license and extensions and make them a member of",
+    "body": [
+     "accessLevel",
+     "dateCreated",
+     "groupAssignments",
+     "id",
+     "lastAccessedDate",
+     "projectEntitlements",
+     "servicePrincipal"
+    ]
+   },
+   "PATCH": {
+    "operationId": "Service Principal Entitlements_Update Service Principal Entitlements",
+    "summary": "Edit the entitlements (License, Extensions, Projects, Teams etc) for one or more"
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/serviceprincipalentitlements/{servicePrincipalId}": {
+   "DELETE": {
+    "operationId": "Service Principal Entitlements_Delete",
+    "summary": "Delete a service principal from the account.\n\nThe delete operation includes unas"
+   },
+   "GET": {
+    "operationId": "Service Principal Entitlements_Get",
+    "summary": "Get Service principal Entitlement for a service principal."
+   },
+   "PATCH": {
+    "operationId": "Service Principal Entitlements_Update Service Principal Entitlement",
+    "summary": "Edit the entitlements (License, Extensions, Projects, Teams etc) for a service p"
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/userentitlements": {
+   "POST": {
+    "operationId": "User Entitlements_Add",
+    "summary": "Add a user, assign license and extensions and make them a member of a project gr",
+    "body": [
+     "accessLevel",
+     "dateCreated",
+     "groupAssignments",
+     "id",
+     "lastAccessedDate",
+     "projectEntitlements",
+     "user"
+    ]
+   },
+   "GET": {
+    "operationId": "User Entitlements_Search User Entitlements",
+    "summary": "Get a paged set of user entitlements matching the filter and sort criteria built",
+    "query": [
+     "continuationToken",
+     "select",
+     "$filter",
+     "$orderBy"
+    ]
+   },
+   "PATCH": {
+    "operationId": "User Entitlements_Update User Entitlements",
+    "summary": "Edit the entitlements (License, Extensions, Projects, Teams etc) for one or more",
+    "query": [
+     "doNotSendInviteForNewUsers"
+    ]
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/userentitlements/{userId}": {
+   "DELETE": {
+    "operationId": "User Entitlements_Delete",
+    "summary": "Delete a user from the account.\n\nThe delete operation includes unassigning Exten"
+   },
+   "GET": {
+    "operationId": "User Entitlements_Get",
+    "summary": "Get User Entitlement for a user."
+   },
+   "PATCH": {
+    "operationId": "User Entitlements_Update User Entitlement",
+    "summary": "Edit the entitlements (License, Extensions, Projects, Teams etc) for a user."
+   }
+  },
+  "vsaex.dev.azure.com/{organization}/_apis/userentitlementsummary": {
+   "GET": {
+    "operationId": "User Entitlement Summary_Get",
+    "summary": "Get summary of Licenses, Extension, Projects, Groups and their assignments in th",
+    "query": [
+     "select"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/accesscontrolentries/{securityNamespaceId}": {
+   "DELETE": {
+    "operationId": "Access Control Entries_Remove Access Control Entries",
+    "summary": "Remove the specified ACEs from the ACL belonging to the specified token.",
+    "query": [
+     "token",
+     "descriptors"
+    ]
+   },
+   "POST": {
+    "operationId": "Access Control Entries_Set Access Control Entries",
+    "summary": "Add or update ACEs in the ACL for the provided token. The request body contains ",
+    "body": [
+     "item",
+     "type"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/accesscontrollists/{securityNamespaceId}": {
+   "GET": {
+    "operationId": "Access Control Lists_Query",
+    "summary": "Return a list of access control lists for the specified security namespace and t",
+    "query": [
+     "token",
+     "descriptors",
+     "includeExtendedInfo",
+     "recurse"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Access Control Lists_Remove Access Control Lists",
+    "summary": "Remove access control lists under the specfied security namespace.",
+    "query": [
+     "tokens",
+     "recurse"
+    ]
+   },
+   "POST": {
+    "operationId": "Access Control Lists_Set Access Control Lists",
+    "summary": "Create or update one or more access control lists. All data that currently exist",
+    "body": [
+     "count",
+     "value"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/permissions/{securityNamespaceId}/{permissions}": {
+   "GET": {
+    "operationId": "Permissions_Has Permissions",
+    "summary": "Evaluates whether the caller has the specified permissions on the specified set ",
+    "query": [
+     "tokens",
+     "alwaysAllowAdministrators",
+     "delimiter"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Permissions_Remove Permission",
+    "summary": "Removes the specified permissions on a security token for a user or group.",
+    "query": [
+     "descriptor",
+     "token"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/security/permissionevaluationbatch": {
+   "POST": {
+    "operationId": "Permissions_Has Permissions Batch",
+    "summary": "Evaluates multiple permissions for the calling user.  Note: This method does not",
+    "body": [
+     "alwaysAllowAdministrators",
+     "evaluations"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/securitynamespaces/{securityNamespaceId}": {
+   "GET": {
+    "operationId": "Security Namespaces_Query",
+    "summary": "List all security namespaces or just the specified namespace.",
+    "query": [
+     "localOnly"
+    ]
+   }
+  }
+ }
+}

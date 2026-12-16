@@ -1,0 +1,23 @@
+HTTP/1.1 400 Bad Request
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 300
+Content-Type: application/json; charset=utf-8
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: d833e569-869c-5f63-a519-7db84075846b
+ActivityId: 0efca7eb-15e7-5986-bb3c-e4f4a5dd3e95
+X-TFS-Session: 0efca7eb-15e7-5986-bb3c-e4f4a5dd3e95
+X-VSS-E2EID: 0efca7eb-15e7-5986-bb3c-e4f4a5dd3e95
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00386
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:26Z
+Date: Wed, 16 Dec 2026 10:31:26 GMT
+
+{"$id":"1","innerException":null,"message":"The expand parameter can not be used with the fields parameter.","typeName":"Microsoft.Azure.Boards.WebApi.Common.ConflictingParametersException, Microsoft.Azure.Boards.WebApi.Common","typeKey":"ConflictingParametersException","errorCode":0,"eventId":3000}

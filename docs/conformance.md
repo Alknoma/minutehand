@@ -82,6 +82,7 @@ rows from the run that added them, on 2026-10-20); — means the property does n
 | Provider | 1 Seeded | 2 Family | 3 People act | 4 Accounts | 5 Ids | 6 Record | 7 State | 8 Time | 9 Faults | 10 Listing |
 |---|---|---|---|---|---|---|---|---|---|---|
 | asana | 8 / 3 / 3 | 0 / 1 / 0 | 9 / 6 / 0 | 1 / 0 / 3 | 1 / 1 / 1 | 1 / 1 / 0 | 3 / 0 / 0 | 1 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
+| azure_devops | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
 | aws | 0 / 1 / 6 | — | 1 / 0 / 3 | 0 / 0 / 4 | 0 / 0 / 3 | 1 / 1 / 0 | 2 / 0 / 1 | 0 / 1 / 0 | 1 / 0 / 0 | 0 / 0 / 1 |
 | firebase_cloud_messaging | 1 / 0 / 6 | — | 1 / 0 / 3 | 0 / 0 / 5 | 0 / 0 / 3 | 0 / 0 / 1 | 1 / 0 / 2 | 0 / 0 / 1 | 1 / 0 / 0 | 0 / 0 / 1 |
 | github | 0 / 5 / 2 | — | 4 / 0 / 0 | 3 / 1 / 0 | 0 / 2 / 1 | 0 / 2 / 0 | 3 / 0 / 0 | 1 / 0 / 0 | 4 / 0 / 0 | 0 / 1 / 0 |
@@ -106,6 +107,12 @@ a known failure.
 - asana accounts.title: An Asana user resource carries a gid, name, email, photo and workspaces; it has no job title.
 - asana accounts.vendor_login: Asana has no login apart from the account's email address; there is no username.
 - asana: its docs let a seed declare no id
+- azure_devops accounts.bot: An app reaches Azure DevOps as a service principal, a Graph resource of its own (`_apis/graph/serviceprincipals`), never as a user the users listing answers.
+- azure_devops accounts.no_email: Every Azure DevOps user is a directory or Microsoft account signed in by its mail address: a GraphUser's principalName and mailAddress are that address.
+- azure_devops accounts.title: A GraphUser carries a subject kind, meta type, domain, principal name, mail address, origin and display name, and no job title (https://learn.microsoft.com/en-us/rest/api/azure/devops/graph/users/get).
+- azure_devops accounts.vendor_login: An Azure DevOps user has no login of its own: its principal name is its mail address.
+- azure_devops listing.people: Graph Users - List pages by continuation token alone, at a page size the service chooses: a caller cannot ask for a page size (https://learn.microsoft.com/en-us/rest/api/azure/devops/graph/users/list).
+- azure_devops: its docs let a seed declare no id
 - aws accounts.people: the scenario's people are no AWS principals: the aws provider seeds no IAM user, role or access key for a person (AwsProvider.seed declares no resources), so AWS has no account of theirs to list or act as
 - aws listing.people: the scenario's people are no AWS principals: the aws provider seeds no IAM user, role or access key for a person (AwsProvider.seed declares no resources), so AWS has no account of theirs to list or act as
 - aws state.concurrent: SigV4 is no OAuth credential: a world claims the host, or is the default, one at a time (docs/serve.md), and moto answers only the regions it knows, so no two worlds can claim hosts of their own

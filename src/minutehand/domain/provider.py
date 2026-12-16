@@ -147,6 +147,12 @@ class Manifest(Model):
         description="What can happen to a person's account here while a world is open (`ChangesPeople`); any other "
         "is refused at the call, naming these",
     )
+    bare_authorization: bool = Field(
+        default=False,
+        description="Its API takes a key as the whole `Authorization` value, with no scheme before it (Linear's "
+        "personal API keys, `Authorization: <API_KEY>`): `minutehand serve` reads that value as the call's credential "
+        "for this provider's hosts, and for no other",
+    )
     item_types: list[ItemType] = Field(
         default=[],
         description="The kinds of item it holds that the agent's effects are assessed as (`domain.items`), each with "

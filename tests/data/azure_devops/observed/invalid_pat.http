@@ -1,0 +1,23 @@
+HTTP/1.1 404 Not Found
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 359
+Content-Type: application/json; charset=utf-8
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: d1c6fc0a-0efa-5104-a356-a061127a7366
+ActivityId: 84132295-9f3d-528d-85b7-2e2bb8e462fe
+X-TFS-Session: 84132295-9f3d-528d-85b7-2e2bb8e462fe
+X-VSS-E2EID: 84132295-9f3d-528d-85b7-2e2bb8e462fe
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.0047
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:30:51Z
+Date: Wed, 16 Dec 2026 10:30:50 GMT
+
+{"$id":"1","innerException":null,"message":"TF401232: Work item 999999999 does not exist, or you do not have permissions to read it.","typeName":"Microsoft.TeamFoundation.WorkItemTracking.Server.WorkItemUnauthorizedAccessException, Microsoft.TeamFoundation.WorkItemTracking.Server","typeKey":"WorkItemUnauthorizedAccessException","errorCode":0,"eventId":3200}

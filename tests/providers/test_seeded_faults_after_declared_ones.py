@@ -42,6 +42,8 @@ FAULTS: dict[str, tuple[str, list[dict[str, object]]]] = {
     "notion": ("faults", [{"kind": "rate_limited", "path": "/v1/search"}, {"kind": "rate_limited"}]),
     "jira": ("rate_limits", [{"path": "/rest/api/3/myself", "times": 1, "retry_after": 1},
                              {"path": "/rest/api/3/search", "times": 1, "retry_after": 1}]),
+    "azure_devops": ("rate_limits", [{"path": "/_apis/projects", "resource": "Core", "namespace": "n"},
+                                     {"path": "/_apis/connectionData", "resource": "Core", "namespace": "n"}]),
 }  # fmt: skip
 
 

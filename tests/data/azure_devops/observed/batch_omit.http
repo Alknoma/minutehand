@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 156
+Content-Type: application/json; charset=utf-8; api-version=7.1
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: d083744f-61ce-5220-92cd-bed8f287c5fa
+ActivityId: 9d445d6b-7adb-5903-8980-6eb11ac1190e
+X-TFS-Session: 9d445d6b-7adb-5903-8980-6eb11ac1190e
+X-VSS-E2EID: 9d445d6b-7adb-5903-8980-6eb11ac1190e
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.02055
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:f4a09c10-7f64-543a-874d-ba1ce54ef7bc
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: 000000000000000 Ref C: 2026-12-16T00:00:00Z
+Date: Wed, 16 Dec 2026 11:48:15 GMT
+
+{"count":1,"value":[{"id":2,"rev":1,"fields":{"System.Id":2},"multilineFieldsFormat":{},"url":"https://dev.azure.com/puborg/_apis/wit/workItems/2"}]}

@@ -1,0 +1,24 @@
+HTTP/1.1 405 Method Not Allowed
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Allow: POST
+Content-Length: 92
+Content-Type: application/json; charset=utf-8
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: 0f9e89f6-9bc8-5074-bf14-f312063e982d
+ActivityId: e3c776b5-992b-5923-8ea2-5d9355b8234c
+X-TFS-Session: e3c776b5-992b-5923-8ea2-5d9355b8234c
+X-VSS-E2EID: e3c776b5-992b-5923-8ea2-5d9355b8234c
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00008
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:20Z
+Date: Wed, 16 Dec 2026 10:31:20 GMT
+
+{"count":1,"value":{"Message":"The requested resource does not support http method 'GET'."}}
