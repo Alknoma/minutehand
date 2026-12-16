@@ -142,10 +142,11 @@ SERVED_FIELDS: dict[str, frozenset[str]] = {
         "issueCount",
         "issueEstimationType",
         "viewerMembership",
+        "parent",
     },
     "WorkflowState": _RECORD | {"name", "type", "color", "position", "description", "team", "issues"},
     "IssueLabel": _RECORD
-    | {"name", "color", "description", "team", "isGroup", "parent", "children", "groupType", "issues"},
+    | {"name", "color", "description", "team", "isGroup", "parent", "children", "groupType", "inheritedFrom", "issues"},
     "Issue": frozenset(_ISSUE),
     "IssueSearchResult": frozenset(_ISSUE),
     "Comment": _RECORD | {"body", "issue", "issueId", "user", "parent", "parentId", "editedAt"},
@@ -1969,6 +1970,18 @@ INPUTS: dict[str, dict[str, str]] = {
     "DueDateSort": {
         "nulls": "PaginationNulls",
         "order": "PaginationSortOrder",
+    },
+    "TeamCollectionFilter": {
+        "ancestors": "TeamCollectionFilter",
+        "and": "[TeamCollectionFilter!]",
+        "createdAt": "DateComparator",
+        "every": "TeamFilter",
+        "id": "IDComparator",
+        "length": "NumberComparator",
+        "or": "[TeamCollectionFilter!]",
+        "parent": "NullableTeamFilter",
+        "some": "TeamFilter",
+        "updatedAt": "DateComparator",
     },
 }
 # fmt: on

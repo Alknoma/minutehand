@@ -96,6 +96,7 @@ class SeedTeam(Model, Keyed):
     issue_estimation_type: Literal["notUsed", "exponential", "fibonacci", "linear", "tShirt"] | None = Field(
         default=None, description="None: not declared, and `Team.issueEstimationType` is refused by name"
     )
+    parent: str | None = Field(default=None, description="The SeedTeam.name of the team directly above it")
     owners: list[str] = Field(default=[], description="Person keys of its owners, each a member")
     agent_owner: bool = Field(default=False, description="Whether the agent's user owns it (a member, then)")
     cycles: list[SeedCycle] = []
@@ -290,6 +291,31 @@ class _Seeding:
             actor=Actor.SCENARIO,
         )
 
+    def _nested(self, team: SeedTeam, members: list[str]) -> None:
+        """A sub-team as https://linear.app/docs/sub-teams describes one: "multi level sub-teams with up to 5 levels of
+        nesting", so no team sits more than five levels deep, and none is its own ancestor; "Members in a sub-team must
+        also be members of the parent team. Guests are the exception to this and may belong to a sub-team but not its
+        parent"."""
+        chain = [team.name]
+        above = team.parent
+        while above is not None:
+            if above in chain:
+                raise ValueError(f"the linear team {team.name!r} sits under itself: {[*chain, above]}")
+            chain.append(above)
+            if len(chain) > 5:
+                raise ValueError(f"the linear team {team.name!r} sits more than five levels deep: {chain}")
+            above = self.team_of(above).parent
+        if team.parent is None:
+            return
+        parent = self.team_of(team.parent)
+        held = [p.key for p in self.scenario.people] if parent.members is None else parent.members
+        for key in members:
+            person = self.people[key] if key in self.people else None
+            if key not in held and (person is None or person.account is not Account.GUEST):
+                raise ValueError(f"{key} is in the linear sub-team {team.name!r} and not in its parent {parent.name!r}")
+        if team.agent and not parent.agent:
+            raise ValueError(f"the agent is in the linear sub-team {team.name!r} and not in its parent {parent.name!r}")
+
     def _team(self, team: SeedTeam) -> None:
         made = state.team_id(team.name)
         self.linear.put_record(
@@ -301,6 +327,7 @@ class _Seeding:
                 triage_enabled=team.triage,
                 issue_estimation_type=team.issue_estimation_type,
                 cycles_enabled=bool(team.cycles),
+                parent=state.team_id(self.team_of(team.parent).name) if team.parent is not None else None,
                 created_at=self.at,
                 updated_at=self.at,
             ),
@@ -309,6 +336,7 @@ class _Seeding:
         )
         members = [p.key for p in self.scenario.people] if team.members is None else team.members
         users = [*([AGENT_ID] if team.agent else []), *(self.user(k) for k in members)]
+        self._nested(team, members)
         owners = [*([AGENT_ID] if team.agent_owner else []), *(self.user(k) for k in team.owners)]
         for owner in owners:
             if owner not in users:
@@ -444,6 +472,13 @@ class _Seeding:
     def _issue(self, ticket: SeededTicket, detail: SeedIssue | None) -> None:
         team = self.team_of(ticket.project)
         made = state.team_id(team.name)
+        for name in ticket.labels:
+            owner = next((lb.team for lb in self.seed.labels if lb.name == name), None)
+            if owner is not None and owner not in (team.name, team.parent):
+                raise ValueError(
+                    f"the linear ticket {ticket.title!r} in {team.name!r} carries {name!r}, a label of {owner!r}: issues "
+                    "use labels of their team, its parent team or the workspace"
+                )
         mine = [t for t in self.tickets if t.project == ticket.project]
         number = next(i for i, t in enumerate(mine) if t is ticket) + 1
         before = len(self.tickets) - next(i for i, t in enumerate(self.tickets) if t is ticket)
