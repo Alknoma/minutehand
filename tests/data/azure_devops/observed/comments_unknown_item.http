@@ -1,0 +1,23 @@
+HTTP/1.1 404 Not Found
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 296
+Content-Type: application/json; charset=utf-8
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: 9146cf59-8f7c-5674-85b4-aa69099cce60
+ActivityId: 9caf5965-81cb-5ff1-b4bd-5665218a45ed
+X-TFS-Session: 9caf5965-81cb-5ff1-b4bd-5665218a45ed
+X-VSS-E2EID: 9caf5965-81cb-5ff1-b4bd-5665218a45ed
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00815
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:10Z
+Date: Wed, 16 Dec 2026 10:31:10 GMT
+
+{"$id":"1","innerException":null,"message":"TF401231: Work item 999999999 does not exist.","typeName":"Microsoft.TeamFoundation.WorkItemTracking.Server.WorkItemNotFoundException, Microsoft.TeamFoundation.WorkItemTracking.Server","typeKey":"WorkItemNotFoundException","errorCode":0,"eventId":3200}

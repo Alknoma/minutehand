@@ -661,6 +661,7 @@ class ProxyAddon:
             path=request.path,
             content_type=_first_header(request, "content-type") or "",
             body=request.get_content(strict=False) or b"",
+            bare_authorization=manifest is not None and manifest.bare_authorization,
         )
         world = self.worlds.world_for(
             host, presented, world_keys(manifest, host, request.path) if manifest is not None else []

@@ -28,7 +28,7 @@ an event's times and guests.
 | Slack | chat message, document (a file) |
 | Microsoft | chat message (Teams), email (Outlook), document (SharePoint, OneDrive), calendar event |
 | Google Workspace | email (Gmail), calendar event, document (Drive, Docs, Slides), comment |
-| Jira, YouTrack, Asana, GitHub | ticket (an issue, a task, a pull request), comment |
+| Jira, YouTrack, Asana, Linear, GitHub | ticket (an issue, a task, a pull request), comment |
 | Notion | document (a page), comment |
 | a declared service (`docs/services.md`) | service item |
 | a declared `store` (`docs/capture.md`) | stored record |

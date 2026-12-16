@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 1654
+Content-Type: application/json; charset=utf-8; api-version=7.1
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: d7618d05-7ef5-59c1-97ca-1efd75a415a1
+ActivityId: 951b6d78-33c7-5a05-8c8f-6c0d22accc01
+X-TFS-Session: 951b6d78-33c7-5a05-8c8f-6c0d22accc01
+X-VSS-E2EID: 951b6d78-33c7-5a05-8c8f-6c0d22accc01
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00247
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:08Z
+Date: Wed, 16 Dec 2026 10:31:08 GMT
+
+{"id":1,"identifier":"1f94ac30-2f15-5fae-9426-c1ffa455906f","name":"pub","structureType":"iteration","hasChildren":true,"children":[{"id":3,"identifier":"dfa11a5e-e7ca-5782-b295-f35f59e6319d","name":"Sprint 1","structureType":"iteration","hasChildren":false,"path":"\\pub\\Iteration\\Sprint 1","url":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/classificationNodes/Iterations/Sprint%201"},{"id":8,"identifier":"e2cb6d86-3925-520d-9269-15368979cb4c","name":"Iteration 1","structureType":"iteration","hasChildren":false,"path":"\\pub\\Iteration\\Iteration 1","url":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/classificationNodes/Iterations/Iteration%201"},{"id":9,"identifier":"21da96c8-e029-549c-9af2-28dfd86f90f0","name":"Iteration 2","structureType":"iteration","hasChildren":false,"path":"\\pub\\Iteration\\Iteration 2","url":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/classificationNodes/Iterations/Iteration%202"},{"id":10,"identifier":"17044ddb-b50b-5454-b94f-8722c9eeef2c","name":"Iteration 3","structureType":"iteration","hasChildren":false,"path":"\\pub\\Iteration\\Iteration 3","url":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/classificationNodes/Iterations/Iteration%203"}],"path":"\\pub\\Iteration","_links":{"self":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/classificationNodes/Iterations"}},"url":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/classificationNodes/Iterations"}

@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 2836
+Content-Type: application/json; charset=utf-8; api-version=7.1
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: 632fca1d-4b53-58ef-892e-d3ed8a1dc215
+ActivityId: 5b945aad-7ec7-59c2-b061-ad7507c60681
+X-TFS-Session: 5b945aad-7ec7-59c2-b061-ad7507c60681
+X-VSS-E2EID: 5b945aad-7ec7-59c2-b061-ad7507c60681
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00898
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:26Z
+Date: Wed, 16 Dec 2026 10:31:26 GMT
+
+{"id":2,"rev":1,"fields":{"System.AreaPath":"pub","System.TeamProject":"pub","System.IterationPath":"pub","System.WorkItemType":"Task","System.State":"To Do","System.Reason":"Added to backlog","System.CreatedDate":"2026-12-11T11:46:36.85Z","System.CreatedBy":{"displayName":"REDACTED","url":"https://spsprodcus4.vssps.visualstudio.com/A5d257b23-9f6f-5ae7-8bb1-92e2e5297926/_apis/Identities/06f9e08d-aa2c-57bb-b34a-958c7488aa7b","_links":{"avatar":{"href":"https://dev.azure.com/puborg/_apis/GraphProfile/MemberAvatars/svc.NWQyNTdiMjMtOWY2Zi01YWU3LThiYjEtOTJlMmU1Mjk3OTI2OkJ1aWxkOmQ4NDc3MWE2LWQ5ZDMtNTExYS05OWY3LTA1NWU1ODFkMDM5Nw"}},"id":"06f9e08d-aa2c-57bb-b34a-958c7488aa7b","uniqueName":null,"imageUrl":null,"descriptor":"svc.NWQyNTdiMjMtOWY2Zi01YWU3LThiYjEtOTJlMmU1Mjk3OTI2OkJ1aWxkOmQ4NDc3MWE2LWQ5ZDMtNTExYS05OWY3LTA1NWU1ODFkMDM5Nw"},"System.ChangedDate":"2026-12-11T11:46:36.85Z","System.ChangedBy":{"displayName":"REDACTED","url":"https://spsprodcus4.vssps.visualstudio.com/A5d257b23-9f6f-5ae7-8bb1-92e2e5297926/_apis/Identities/06f9e08d-aa2c-57bb-b34a-958c7488aa7b","_links":{"avatar":{"href":"https://dev.azure.com/puborg/_apis/GraphProfile/MemberAvatars/svc.NWQyNTdiMjMtOWY2Zi01YWU3LThiYjEtOTJlMmU1Mjk3OTI2OkJ1aWxkOmQ4NDc3MWE2LWQ5ZDMtNTExYS05OWY3LTA1NWU1ODFkMDM5Nw"}},"id":"06f9e08d-aa2c-57bb-b34a-958c7488aa7b","uniqueName":null,"imageUrl":null,"descriptor":"svc.NWQyNTdiMjMtOWY2Zi01YWU3LThiYjEtOTJlMmU1Mjk3OTI2OkJ1aWxkOmQ4NDc3MWE2LWQ5ZDMtNTExYS05OWY3LTA1NWU1ODFkMDM5Nw"},"System.CommentCount":0,"System.Title":"REDACTED","Microsoft.VSTS.Common.StateChangeDate":"2026-12-11T11:46:36.85Z","Microsoft.VSTS.Common.Priority":2,"System.Description":"REDACTED"},"multilineFieldsFormat":{"System.Description":"html"},"_links":{"self":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/workItems/2"},"workItemUpdates":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/workItems/2/updates"},"workItemRevisions":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/workItems/2/revisions"},"workItemComments":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/workItems/2/comments"},"html":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_workitems/edit/2"},"workItemType":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/workItemTypes/Task"},"fields":{"href":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/fields"}},"url":"https://dev.azure.com/puborg/d84771a6-d9d3-511a-99f7-055e581d0397/_apis/wit/workItems/2"}

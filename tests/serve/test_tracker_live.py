@@ -28,6 +28,8 @@ PEOPLE = [
 ]
 ASANA = "https://app.asana.com/api/1.0"
 JIRA_BASIC = "Basic " + base64.b64encode(b"agent@x.example:tl").decode()
+ADO_BASIC = "Basic " + base64.b64encode(b":ado-tl").decode()
+"""A personal access token as Azure DevOps takes it: Basic with an empty user name."""
 
 
 def _seed(**more: object) -> Seed:
@@ -82,6 +84,20 @@ def _jira_world(site: str) -> tuple[Seed, Claims]:
     return seed, Claims(keys=[site])
 
 
+def _azure_devops_world(organization: str) -> tuple[Seed, Claims]:
+    seed = _seed(
+        tickets=[{"provider": "azure_devops", "project": "Ops", "title": "Book the venue", "assignee": "sofia"}],
+        provider_seeds=[
+            {
+                "provider": "azure_devops",
+                "body": {"organization": organization, "agent_email": "agent@x.example",
+                         "credentials": [{"account": "agent", "pat": "ado-tl"}]},
+            }
+        ],
+    )  # fmt: skip
+    return seed, Claims(keys=[organization])
+
+
 def _youtrack_world(token: str) -> tuple[Seed, Claims]:
     seed = _seed(
         tickets=[{"provider": "youtrack", "project": "Launch", "title": "Book the venue", "assignee": "sofia"}],
@@ -112,6 +128,17 @@ def test_a_jira_issue_deleted_now_is_404_through_the_api(served: Served) -> None
         assert http.get(url).status_code == 200
         world.delete_ticket(issue)
         assert http.get(url).status_code == 404
+
+
+def test_an_azure_devops_work_item_deleted_now_is_404_through_the_api(served: Served) -> None:
+    seed, claims = _azure_devops_world("trackerdel")
+    with _world(served, seed, claims) as world, _http(served, {"Authorization": ADO_BASIC}) as http:
+        item = _ticket(world, "azure_devops")
+        url = f"https://dev.azure.com/trackerdel/_apis/wit/workitems/{item.external_id}?api-version=7.1"
+        assert http.get(url).status_code == 200
+        world.delete_ticket(item)
+        gone = http.get(url)
+        assert gone.status_code == 404 and gone.json()["typeKey"] == "WorkItemUnauthorizedAccessException"
 
 
 def test_a_youtrack_issue_deleted_now_is_404_through_the_api(served: Served) -> None:
@@ -206,6 +233,20 @@ def test_a_jira_account_deactivated_reads_inactive_and_is_reactivated(served: Se
         assert http.get(account).json()["active"] is True
 
 
+def test_an_azure_devops_user_disabled_reads_disabled_and_is_enabled_again(served: Served) -> None:
+    seed, claims = _azure_devops_world("trackeract")
+    with _world(served, seed, claims) as world, _http(served, {"Authorization": ADO_BASIC}) as http:
+        listed = http.get("https://vsaex.dev.azure.com/trackeract/_apis/userentitlements?api-version=7.1").json()
+        sofia = next(e["id"] for e in listed["items"] if e["user"]["mailAddress"] == "sofia@example.com")
+        entitlement = f"https://vsaex.dev.azure.com/trackeract/_apis/userentitlements/{sofia}?api-version=7.1"
+        assert http.get(entitlement).json()["accessLevel"]["status"] == "active"
+        changed = world.deactivate_person("azure_devops", "sofia")
+        assert changed.actor is Actor.SCENARIO
+        assert http.get(entitlement).json()["accessLevel"]["status"] == "disabled"
+        world.reactivate_person("azure_devops", "sofia")
+        assert http.get(entitlement).json()["accessLevel"]["status"] == "active"
+
+
 def test_a_youtrack_account_banned_reads_banned_and_its_token_still_acts_as_it(served: Served) -> None:
     """Minutehand checks no credential: a banned account's token still reaches the API, as that account."""
     seed, claims = _youtrack_world("perm:trackerban")
@@ -245,7 +286,13 @@ def test_a_notion_member_removed_is_unlisted_and_not_found(served: Served) -> No
 
 @pytest.mark.parametrize(
     ("provider", "change"),
-    [("asana", "remove"), ("jira", "remove"), ("google_workspace", "remove"), ("github", "deactivate")],
+    [
+        ("asana", "remove"),
+        ("jira", "remove"),
+        ("azure_devops", "remove"),
+        ("google_workspace", "remove"),
+        ("github", "deactivate"),
+    ],
 )
 def test_a_person_change_a_provider_cannot_show_is_refused_as_unsupported(
     served: Served, provider: str, change: str

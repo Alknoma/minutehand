@@ -155,7 +155,7 @@ the views stay stable, and a dozen ready-made queries.
 | Kind | Services |
 |---|---|
 | Chat | Slack, Microsoft Teams and Graph |
-| Work tracking | Asana, Jira, YouTrack, GitHub |
+| Work tracking | Asana, Jira, YouTrack, Linear, GitHub |
 | Documents | Notion, Google Drive with Docs and Slides |
 | Scheduling and queues | AWS EventBridge Scheduler and SQS (through moto), Google Cloud Tasks |
 | Bot checks and push | reCAPTCHA Enterprise assessments, Firebase Cloud Messaging |

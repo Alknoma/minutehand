@@ -2,7 +2,9 @@
 never a provider's own format. `minutehand serve` routes a call to the world that claims one of them.
 
 What a call carries (RFC 6750, RFC 6749, RFC 7523):
-  - `Authorization: Bearer <token>`; the user and password of `Authorization: Basic` (a client's id and secret)
+  - `Authorization: Bearer <token>`; the user and password of `Authorization: Basic` (a client's id and secret); and,
+    for a provider whose manifest says its API takes a key as the whole header (`Manifest.bare_authorization`), the
+    header's value itself
   - `access_token` in the query string or a form body, and a form body's `token` (Slack's legacy argument)
   - a token request's `refresh_token` and `code`, its `client_id` and `client_secret` (RFC 6749 §2.3.1), its JWT
     `assertion`'s or `client_assertion`'s `iss` and `sub` (a service account's email, an app's client id), in a
@@ -83,14 +85,19 @@ def _claims(assertion: str) -> list[str]:
     return [c for c in (claims.iss, claims.sub) if c]
 
 
-def presented(*, authorization: str | None, path: str, content_type: str, body: bytes) -> list[str]:
+def presented(
+    *, authorization: str | None, path: str, content_type: str, body: bytes, bare_authorization: bool
+) -> list[str]:
     """Every credential the call presents, the strongest first: its Authorization header, then the query, then
-    the form body."""
+    the form body. With `bare_authorization` (the claiming provider's `Manifest.bare_authorization`), a header with
+    no Bearer or Basic scheme is itself the credential."""
     found: list[str] = []
     if authorization:
         scheme, _, value = authorization.strip().partition(" ")
         if scheme.lower() == "bearer" and value.strip():
             found.append(value.strip())
+        elif bare_authorization and scheme.lower() not in ("bearer", "basic"):
+            found.append(authorization.strip())
         elif scheme.lower() == "basic" and value.strip():
             try:
                 user, _, password = base64.b64decode(value.strip()).decode("utf-8").partition(":")
