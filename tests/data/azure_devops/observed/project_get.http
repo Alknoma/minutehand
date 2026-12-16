@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 864
+Content-Type: application/json; charset=utf-8; api-version=7.1
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: d1c6fc0a-0efa-5104-a356-a061127a7366
+ActivityId: 4bb0e1d6-e4f0-5d6f-b85a-477516c8016b
+X-TFS-Session: 4bb0e1d6-e4f0-5d6f-b85a-477516c8016b
+X-VSS-E2EID: 4bb0e1d6-e4f0-5d6f-b85a-477516c8016b
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00314
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:30:48Z
+Date: Wed, 16 Dec 2026 10:30:48 GMT
+
+{"id":"d84771a6-d9d3-511a-99f7-055e581d0397","name":"pub","description":"REDACTED","url":"https://dev.azure.com/puborg/_apis/projects/d84771a6-d9d3-511a-99f7-055e581d0397","state":"wellFormed","revision":21,"_links":{"self":{"href":"https://dev.azure.com/puborg/_apis/projects/d84771a6-d9d3-511a-99f7-055e581d0397"},"collection":{"href":"https://dev.azure.com/puborg/_apis/projectCollections/d9ea67f3-fca6-5bca-9422-92ce8e409748"},"web":{"href":"https://dev.azure.com/puborg/pub"}},"visibility":"public","defaultTeam":{"id":"cb173815-8804-5751-92b3-4e1b2595e0ca","name":"pub Team","url":"https://dev.azure.com/puborg/_apis/projects/d84771a6-d9d3-511a-99f7-055e581d0397/teams/cb173815-8804-5751-92b3-4e1b2595e0ca"},"lastUpdateTime":"2026-12-10T21:05:55.203Z"}

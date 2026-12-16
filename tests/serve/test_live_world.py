@@ -4,6 +4,7 @@ place (`reset`), and shows its raw state and what each provider can be asked to 
 
 from __future__ import annotations
 
+import base64
 import ssl
 from datetime import UTC, datetime
 from pathlib import Path
@@ -93,6 +94,21 @@ FRAGMENTS = [
             "GET",
             "https://seedfrag.atlassian.net/rest/api/3/myself",
             {"Authorization": "Basic YWdlbnRAeC5leGFtcGxlOnNm"},
+        ),
+        "agent@x.example",
+    ),
+    Fragment(
+        "azure_devops",
+        {
+            "organization": "seedfrag",
+            "agent_email": "agent@x.example",
+            "credentials": [{"account": "agent", "pat": "ado-seedfrag"}],
+        },
+        Claims(keys=["seedfrag"]),
+        (
+            "GET",
+            "https://dev.azure.com/seedfrag/_apis/connectionData",
+            {"Authorization": "Basic " + base64.b64encode(b":ado-seedfrag").decode()},
         ),
         "agent@x.example",
     ),
@@ -396,6 +412,7 @@ def test_each_provider_says_what_it_can_be_asked_to_do_while_open(served: Served
         "slack",
         "asana",
         "jira",
+        "azure_devops",
         "youtrack",
         "google_workspace",
         "notion",
@@ -478,11 +495,16 @@ NOTION_AGENT = (
 ADDITIONS = [
     ("youtrack", {"tickets": [{"provider": "youtrack", "project": "Launch", "title": "Second", "assignee": "owen"}]}),
     ("jira", {"tickets": [{"provider": "jira", "project": "Launch", "title": "Second", "assignee": "owen"}]}),
+    (
+        "azure_devops",
+        {"tickets": [{"provider": "azure_devops", "project": "Launch", "title": "Second", "assignee": "owen"}]},
+    ),
     ("google_workspace", {"documents": [{"provider": "google_workspace", "title": "Second doc", "text": "x"}]}),
     ("notion", {"documents": [{"provider": "notion", "title": "Second doc", "text": "x"}]}),
     ("notion", {"people": [{"key": "ivy", "name": "Ivy Ng", "email": "ivy@example.com"}]}),
     ("jira", {"people": [{"key": "ivy", "name": "Ivy Ng", "email": "ivy@example.com"}]}),
     ("youtrack", {"people": [{"key": "ivy", "name": "Ivy Ng", "email": "ivy@example.com"}]}),
+    ("azure_devops", {"people": [{"key": "ivy", "name": "Ivy Ng", "email": "ivy@example.com"}]}),
     ("google_workspace", {"people": [{"key": "ivy", "name": "Ivy Ng", "email": "ivy@example.com"}]}),
 ]
 
@@ -498,7 +520,7 @@ def test_an_addition_lands_beside_what_a_provider_seeded_and_moves_none_of_it(
             "starts_at": START.isoformat(),
             "people": PEOPLE,
             "tickets": [{"provider": p, "project": "Launch", "title": "Book the venue", "assignee": "sofia"}
-                        for p in ("jira", "youtrack") if p == provider],
+                        for p in ("jira", "youtrack", "azure_devops") if p == provider],
             "documents": [{"provider": p, "title": "Plan", "text": "hello"}
                           for p in ("google_workspace", "notion") if p == provider],
             "provider_seeds": [{"provider": "notion", "body": NOTION_AGENT}] if provider == "notion" else [],

@@ -64,6 +64,12 @@ CASES: list[tuple[str, dict[str, object], dict[str, object], str]] = [
         "Launch",
     ),
     (
+        "azure_devops",
+        {"projects": [{"name": "Launch", "teams": [{"name": "Crew", "members": ["owen"]}]}]},
+        {"projects": [{"name": "Launch", "teams": [{"name": "Crew", "members": ["sofia"]}]}]},
+        "Crew",
+    ),
+    (
         "asana",
         {"projects": [{"name": "Launch", "members": ["owen"]}]},
         {"projects": [{"name": "Launch", "members": ["sofia"]}]},

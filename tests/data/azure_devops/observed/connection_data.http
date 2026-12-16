@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 970
+Content-Type: application/json; charset=utf-8; api-version=7.2-preview.1
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: 70ee30dd-554d-5437-a8f7-9ebffc1ce4d0
+ActivityId: bc0b7059-9366-5b5f-ad54-591eb34c8bf6
+X-TFS-Session: bc0b7059-9366-5b5f-ad54-591eb34c8bf6
+X-VSS-E2EID: bc0b7059-9366-5b5f-ad54-591eb34c8bf6
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00039
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:08Z
+Date: Wed, 16 Dec 2026 10:31:08 GMT
+
+{"authenticatedUser":{"id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","descriptor":"System:PublicAccess;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","providerDisplayName":"Anonymous","customDisplayName":"Anonymous","isActive":true,"properties":{"Account":{"$type":"System.String","$value":"Anonymous"}},"resourceVersion":2,"metaTypeId":255},"authorizedUser":{"id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","descriptor":"System:PublicAccess;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","providerDisplayName":"Anonymous","customDisplayName":"Anonymous","isActive":true,"properties":{"Account":{"$type":"System.String","$value":"Anonymous"}},"resourceVersion":2,"metaTypeId":255},"instanceId":"d9ea67f3-fca6-5bca-9422-92ce8e409748","deploymentId":"1ee6bf11-527e-5e4e-a08c-5dfbfecc6256","deploymentType":"hosted","locationServiceData":{"serviceOwner":"00025394-6065-48ca-87d9-7f5672854ef7","defaultAccessMappingMoniker":"PublicAccessMapping","lastChangeId":230367288,"lastChangeId64":230367288}}

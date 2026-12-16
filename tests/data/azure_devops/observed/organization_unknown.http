@@ -1,0 +1,14 @@
+HTTP/1.1 404 Not Found
+Content-Type: text/html
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: 5489a5b7-4ed3-5286-a340-2ff65494b5ad
+X-TFS-ServiceError: The%20resource%20cannot%20be%20found.
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:30:51Z
+Date: Wed, 16 Dec 2026 10:30:51 GMT
+
+<!-- the page cut to its title and its message; the rest is inline images and styles -->
+<title>404 - Page not found</title>
+<div class="details">Looks like this page doesn't exist or can't be found. Make sure the URL is correct.</div>

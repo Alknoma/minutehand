@@ -53,7 +53,7 @@ HISTORY = [
 NOTION_AGENT = (
     '{"workspaces": [{"key": "workspace", "name": "Workspace", "integrations": [{"key": "agent", "name": "Agent"}]}]}'
 )
-TRACKERS = ("jira", "youtrack", "asana")
+TRACKERS = ("jira", "youtrack", "asana", "azure_devops")
 DOCUMENTS = ("google_workspace", "notion", "microsoft")
 MESSAGING = ("slack", "microsoft")
 
@@ -146,7 +146,7 @@ def additions(provider: str) -> dict[str, dict[str, list[dict[str, object]]]]:
     return found
 
 
-PROVIDERS = ["slack", "asana", "jira", "youtrack", "google_workspace", "notion", "microsoft", "github"]
+PROVIDERS = ["slack", "asana", "jira", "youtrack", "azure_devops", "google_workspace", "notion", "microsoft", "github"]
 CASES = [(p, name) for p in PROVIDERS for name in additions(p)]
 
 

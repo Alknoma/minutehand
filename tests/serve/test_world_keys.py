@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from minutehand.adapters.control.wire import Claims, CreateWorld
+from minutehand.adapters.providers.azure_devops.manifest import MANIFEST as AZURE_DEVOPS
 from minutehand.adapters.providers.jira.manifest import MANIFEST as JIRA
 from minutehand.adapters.providers.microsoft import docx as word
 from minutehand.adapters.providers.microsoft.manifest import MANIFEST as MICROSOFT
@@ -102,6 +103,8 @@ def test_a_bare_authorization_value_is_a_credential_only_where_the_provider_take
         (JIRA, "api.atlassian.com", "/oauth/token/accessible-resources", []),
         (YOUTRACK, "acme.youtrack.cloud", "/api/issues", ["acme"]),
         (YOUTRACK, "acme.myjetbrains.com", "/youtrack/api/issues", ["acme"]),
+        (AZURE_DEVOPS, "dev.azure.com", "/acme/Launch/_apis/wit/wiql?api-version=7.1", ["acme"]),
+        (AZURE_DEVOPS, "vssps.dev.azure.com", "/acme/_apis/graph/users", ["acme"]),
     ],
 )  # fmt: skip
 def test_a_providers_manifest_says_which_part_of_a_url_names_a_world(
