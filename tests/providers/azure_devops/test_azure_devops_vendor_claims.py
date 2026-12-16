@@ -181,3 +181,88 @@ async def test_a_projects_default_team_holds_the_users_added_to_it_and_the_agent
     launch = ok(await org.http.get(f"{CORE}/_apis/projects/Launch?{V}"))["defaultTeam"]["id"]
     everyone = ok(await org.http.get(f"{CORE}/_apis/projects/Launch/teams/{launch}/members?{V}"))
     assert {AGENT, IRIS, TOMAS, NOOR} <= {m["identity"]["id"] for m in everyone["value"]}
+
+
+async def test_work_item_type_categories_hold_the_projects_types_by_process(org: Org) -> None:
+    """Basic's as recorded, Scrum's as the List example gives them, Agile's with User Story as its requirement."""
+
+    def held(answer: dict[str, object]) -> dict[str, list[str]]:
+        found = answer["value"]
+        assert isinstance(found, list)
+        return {c["referenceName"]: [t["name"] for t in c["workItemTypes"]] for c in found}
+
+    launch = ok(await org.http.get(f"{CORE}/Launch/_apis/wit/workitemtypecategories?{V}"))
+    assert held(launch) == {
+        "Microsoft.BugCategory": ["Bug"], "Microsoft.EpicCategory": ["Epic"], "Microsoft.FeatureCategory": ["Feature"],
+        "Microsoft.RequirementCategory": ["User Story"], "Microsoft.TaskCategory": ["Task"],
+    }  # fmt: skip
+    requirement = next(c for c in launch["value"] if c["referenceName"] == "Microsoft.RequirementCategory")
+    assert requirement["name"] == "Requirement Category"
+    assert requirement["defaultWorkItemType"]["name"] == "User Story"
+    assert requirement["defaultWorkItemType"]["url"].endswith(
+        "/_apis/wit/workItemTypes/Microsoft.VSTS.WorkItemTypes.UserStory"
+    )
+    basics = ok(await org.http.get(f"{CORE}/Basics/_apis/wit/workitemtypecategories?{V}"))
+    assert held(basics) == {
+        "Microsoft.BugCategory": ["Issue"], "Microsoft.EpicCategory": ["Epic"],
+        "Microsoft.RequirementCategory": ["Issue"], "Microsoft.TaskCategory": ["Task"],
+    }  # fmt: skip
+    field_ops = ok(await org.http.get(f"{CORE}/Field Ops/_apis/wit/workitemtypecategories?{V}"))
+    assert held(field_ops) == {
+        "Microsoft.BugCategory": ["Bug"],
+        "Microsoft.RequirementCategory": ["Product Backlog Item"],
+    }
+
+
+async def test_processes_list_the_organizations_with_the_default_marked(org: Org) -> None:
+    listed = ok(await org.http.get(f"{CORE}/_apis/process/processes?{V}"))
+    by_name = {p["name"]: p for p in listed["value"]}
+    assert set(by_name) == {"Agile", "Scrum", "Basic"} and listed["count"] == 3
+    assert by_name["Scrum"]["id"] == SCRUM and by_name["Scrum"]["type"] == "system"
+    assert [n for n, p in by_name.items() if p["isDefault"]] == ["Agile"]
+    one = ok(await org.http.get(f"{CORE}/_apis/process/processes/{SCRUM}?{V}"))
+    assert one["name"] == "Scrum" and one["url"] == f"{CORE}/_apis/process/processes/{SCRUM}"
+
+
+async def test_projects_skip_as_many_as_the_continuation_token_says_were_fetched(org: Org) -> None:
+    every = ok(await org.http.get(f"{CORE}/_apis/projects?{V}"))["value"]
+    rest = ok(await org.http.get(f"{CORE}/_apis/projects?{V}&continuationToken=1&$top=5"))["value"]
+    assert [p["id"] for p in rest] == [p["id"] for p in every[1:]]
+
+
+async def test_a_storage_key_resolves_to_the_users_descriptor(org: Org) -> None:
+    found = ok(await org.http.get(f"{GRAPH}/_apis/graph/descriptors/{NOOR}?{V}"))
+    user = ok(await org.http.get(f"{GRAPH}/_apis/graph/users/{found['value']}?api-version=7.1-preview.1"))
+    assert user["originId"] == NOOR
+    assert set(found["_links"]) == {"self", "storageKey", "subject"}
+
+
+async def test_user_entitlements_filter_by_name_user_type_license_and_status(org: Org) -> None:
+    async def mails(query: str) -> set[str]:
+        answer = ok(
+            await org.http.get(f"{VSAEX}/_apis/userentitlements", params={"api-version": "7.1", "$filter": query})
+        )
+        return {e["user"]["mailAddress"] for e in answer["items"]}
+
+    assert await mails("name eq 'casey'") == {"casey@outside.example"}
+    assert await mails("name eq 'Iris'") == {"iris@example.com"}
+    assert await mails("userType eq 'guest'") == {"noor@example.com", "casey@outside.example"}
+    assert await mails("licenseId eq 'Account-Stakeholder' and userType eq 'guest'") == {"noor@example.com"}
+    assert await mails("licenseStatus eq 'Disabled'") == set()
+
+
+async def test_an_entitlement_filter_the_fake_cannot_answer_is_refused_by_name(org: Org) -> None:
+    for query, named in (("name eq 'IRIS'", "letter case"), ("userType eq 'guest' or name eq 'x'", "$filter clause")):
+        answer = await org.http.get(f"{VSAEX}/_apis/userentitlements", params={"api-version": "7.1", "$filter": query})
+        assert named in refused(answer, 501)["message"]
+    answer = await org.http.get(f"{VSAEX}/_apis/userentitlements?{V}&continuationToken=abc")
+    assert "continuationToken" in refused(answer, 501)["message"]
+
+
+async def test_a_permission_evaluation_batch_is_refused_by_name(org: Org) -> None:
+    body = {"alwaysAllowAdministrators": False, "evaluations": [
+        {"securityNamespaceId": "52d39943-cb85-4d7f-8fa8-c6baac873819", "token": "$PROJECT:vstfs:///x", "permissions": 1}]}  # fmt: skip
+    answer = await org.http.post(f"{CORE}/_apis/security/permissionevaluationbatch?{V}", json=body)
+    assert (
+        "POST dev.azure.com/{organization}/_apis/security/permissionevaluationbatch" in refused(answer, 501)["message"]
+    )

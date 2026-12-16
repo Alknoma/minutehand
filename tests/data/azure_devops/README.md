@@ -29,6 +29,8 @@ those cases by name.
 | `batch_shape.http` | `POST /puborg/pub/_apis/wit/workitemsbatch?api-version=7.1` body `{"ids":[2,3],"fields":["System.Id","System.Title"]}` |
 | `project_get.http` | `GET /puborg/_apis/projects/pub?api-version=7.1` |
 | `iteration_nodes.http` | `GET /puborg/pub/_apis/wit/classificationnodes/iterations?api-version=7.1&$depth=1` |
+| `batch_omit.http` | `POST /puborg/pub/_apis/wit/workitemsbatch?api-version=7.1` body `{"ids":[2,999999999],"fields":["System.Id"],"errorPolicy":"omit"}` |
+| `type_categories.http` | `GET /puborg/pub/_apis/wit/workitemtypecategories?api-version=7.1` (a Basic project) |
 | `connection_data.http` | `GET /puborg/_apis/connectionData` |
 | `unknown_route.http` | `GET /puborg/pub/_apis/wit/nosuchthing?api-version=7.1` |
 | `organization_unknown.http` | `GET https://dev.azure.com/zzqq-no-such-org-4711/_apis/projects?api-version=7.1` |

@@ -35,11 +35,17 @@
    "title": "MemberEntitlementManagement",
    "host": "vsaex.dev.azure.com",
    "version": "7.1"
+  },
+  {
+   "url": "https://github.com/MicrosoftDocs/vsts-rest-api-specs/blob/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification/security/7.1/security.json",
+   "title": "Security",
+   "host": "dev.azure.com",
+   "version": "7.1"
   }
  ],
  "fetched": "2026-12-16",
  "commit": "adb28786a3e9349d5b3deb43eb2134b682c33bb2",
- "selection": "Every operation of these six api-version 7.1 descriptions, keyed by host and path template; `query` is each documented query parameter but api-version, `body` each top-level property of a documented object body (none for a JSON Patch array).",
+ "selection": "Every operation of these seven api-version 7.1 descriptions, keyed by host and path template; `query` is each documented query parameter but api-version, `body` each top-level property of a documented object body (none for a JSON Patch array).",
  "paths": {
   "dev.azure.com/{organization}/_apis/process/processes": {
    "GET": {
@@ -1788,6 +1794,90 @@
     "summary": "Get summary of Licenses, Extension, Projects, Groups and their assignments in th",
     "query": [
      "select"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/accesscontrolentries/{securityNamespaceId}": {
+   "DELETE": {
+    "operationId": "Access Control Entries_Remove Access Control Entries",
+    "summary": "Remove the specified ACEs from the ACL belonging to the specified token.",
+    "query": [
+     "token",
+     "descriptors"
+    ]
+   },
+   "POST": {
+    "operationId": "Access Control Entries_Set Access Control Entries",
+    "summary": "Add or update ACEs in the ACL for the provided token. The request body contains ",
+    "body": [
+     "item",
+     "type"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/accesscontrollists/{securityNamespaceId}": {
+   "GET": {
+    "operationId": "Access Control Lists_Query",
+    "summary": "Return a list of access control lists for the specified security namespace and t",
+    "query": [
+     "token",
+     "descriptors",
+     "includeExtendedInfo",
+     "recurse"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Access Control Lists_Remove Access Control Lists",
+    "summary": "Remove access control lists under the specfied security namespace.",
+    "query": [
+     "tokens",
+     "recurse"
+    ]
+   },
+   "POST": {
+    "operationId": "Access Control Lists_Set Access Control Lists",
+    "summary": "Create or update one or more access control lists. All data that currently exist",
+    "body": [
+     "count",
+     "value"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/permissions/{securityNamespaceId}/{permissions}": {
+   "GET": {
+    "operationId": "Permissions_Has Permissions",
+    "summary": "Evaluates whether the caller has the specified permissions on the specified set ",
+    "query": [
+     "tokens",
+     "alwaysAllowAdministrators",
+     "delimiter"
+    ]
+   },
+   "DELETE": {
+    "operationId": "Permissions_Remove Permission",
+    "summary": "Removes the specified permissions on a security token for a user or group.",
+    "query": [
+     "descriptor",
+     "token"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/security/permissionevaluationbatch": {
+   "POST": {
+    "operationId": "Permissions_Has Permissions Batch",
+    "summary": "Evaluates multiple permissions for the calling user.  Note: This method does not",
+    "body": [
+     "alwaysAllowAdministrators",
+     "evaluations"
+    ]
+   }
+  },
+  "dev.azure.com/{organization}/_apis/securitynamespaces/{securityNamespaceId}": {
+   "GET": {
+    "operationId": "Security Namespaces_Query",
+    "summary": "List all security namespaces or just the specified namespace.",
+    "query": [
+     "localOnly"
     ]
    }
   }

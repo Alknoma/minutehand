@@ -1,24 +1,27 @@
 """What Azure DevOps' REST reference lists in the descriptions this fake loads, and this fake does not serve.
 
 The descriptions are those `tests/data/vendor_surface/azure_devops.json` holds: the api-version 7.1 Core, Operations,
-Work Item Tracking, Work, Graph and Member Entitlement Management descriptions of
+Work Item Tracking, Work, Graph, Member Entitlement Management and Security descriptions of
 https://github.com/MicrosoftDocs/vsts-rest-api-specs at commit adb28786a3e9349d5b3deb43eb2134b682c33bb2, fetched
 2026-12-16. Each operation below is refused by name: the app raises `NotServed`, which the proxy answers 501 in Azure
-DevOps' error body naming the method and this template. Every other operation of the six has a handler in `app.py`;
+DevOps' error body naming the method and this template. Every other operation of the seven has a handler in `app.py`;
 `tests/providers/azure_devops/test_azure_devops_surface.py` holds the two lists to the descriptions.
 """
 
 from __future__ import annotations
 
 UNSERVED: dict[str, tuple[str, ...]] = {
-    "dev.azure.com/{organization}/_apis/process/processes": ("GET",),
-    "dev.azure.com/{organization}/_apis/process/processes/{processId}": ("GET",),
+    "dev.azure.com/{organization}/_apis/accesscontrolentries/{securityNamespaceId}": ("DELETE", "POST"),
+    "dev.azure.com/{organization}/_apis/accesscontrollists/{securityNamespaceId}": ("DELETE", "GET", "POST"),
+    "dev.azure.com/{organization}/_apis/permissions/{securityNamespaceId}/{permissions}": ("DELETE", "GET"),
     "dev.azure.com/{organization}/_apis/projects/{projectId}": ("DELETE", "PATCH"),
     "dev.azure.com/{organization}/_apis/projects/{projectId}/avatar": ("DELETE", "PUT"),
     "dev.azure.com/{organization}/_apis/projects/{projectId}/categorizedteams/": ("GET",),
     "dev.azure.com/{organization}/_apis/projects/{projectId}/properties": ("GET", "PATCH"),
     "dev.azure.com/{organization}/_apis/projects/{projectId}/teams": ("POST",),
     "dev.azure.com/{organization}/_apis/projects/{projectId}/teams/{teamId}": ("DELETE", "GET", "PATCH"),
+    "dev.azure.com/{organization}/_apis/security/permissionevaluationbatch": ("POST",),
+    "dev.azure.com/{organization}/_apis/securitynamespaces/{securityNamespaceId}": ("GET",),
     "dev.azure.com/{organization}/_apis/teams": ("GET",),
     "dev.azure.com/{organization}/_apis/wit/artifactlinktypes": ("GET",),
     "dev.azure.com/{organization}/_apis/wit/workitemicons": ("GET",),
@@ -60,7 +63,6 @@ UNSERVED: dict[str, tuple[str, ...]] = {
     "dev.azure.com/{organization}/{project}/_apis/wit/workitems": ("GET",),
     "dev.azure.com/{organization}/{project}/_apis/wit/workitems/${type}": ("GET",),
     "dev.azure.com/{organization}/{project}/_apis/wit/workitemsdelete": ("POST",),
-    "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypecategories": ("GET",),
     "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypecategories/{category}": ("GET",),
     "dev.azure.com/{organization}/{project}/_apis/wit/workitemtypes/{type}/fields/{field}": ("GET",),
     "dev.azure.com/{organization}/{project}/_apis/work/boardcolumns": ("GET",),
@@ -118,7 +120,6 @@ UNSERVED: dict[str, tuple[str, ...]] = {
     "vssps.dev.azure.com/{organization}/_apis/graph/Memberships/{subjectDescriptor}": ("GET",),
     "vssps.dev.azure.com/{organization}/_apis/graph/Subjects/{subjectDescriptor}/avatars": ("DELETE", "GET", "PUT"),
     "vssps.dev.azure.com/{organization}/_apis/graph/Users/{userDescriptor}/providerinfo": ("GET",),
-    "vssps.dev.azure.com/{organization}/_apis/graph/descriptors/{storageKey}": ("GET",),
     "vssps.dev.azure.com/{organization}/_apis/graph/groups": ("GET", "POST"),
     "vssps.dev.azure.com/{organization}/_apis/graph/groups/{groupDescriptor}": ("DELETE", "GET", "PATCH"),
     "vssps.dev.azure.com/{organization}/_apis/graph/memberships/{subjectDescriptor}/{containerDescriptor}": ("DELETE", "GET", "PUT"),

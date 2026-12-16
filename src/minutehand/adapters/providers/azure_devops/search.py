@@ -68,6 +68,7 @@ FIELDS: tuple[FieldInfo, ...] = (
     FieldInfo("System.CreatedDate", "Created Date", FieldType.DATE_TIME),
     FieldInfo("System.ChangedDate", "Changed Date", FieldType.DATE_TIME),
     FieldInfo("System.Tags", "Tags", FieldType.TAGS),
+    FieldInfo("System.History", "History", FieldType.HTML),
     FieldInfo("System.CommentCount", "Comment Count", FieldType.INTEGER),
     FieldInfo("System.Parent", "Parent", FieldType.INTEGER),
     FieldInfo("Microsoft.VSTS.Common.Priority", "Priority", FieldType.INTEGER),
@@ -133,6 +134,11 @@ def check(node: Node | None) -> None:
     takes = _TAKES[info.type] | (
         frozenset({Op.CONTAINS_WORDS, Op.NOT_CONTAINS_WORDS}) if info.reference in _WORDS_TOO else frozenset()
     )
+    if info.reference == "System.History":
+        raise NotServed(
+            "System.History in a WIQL clause: it is searched over every revision's text, which this fake keeps as "
+            "comments"
+        )
     if info.type is FieldType.DATE_TIME:
         raise NotServed(
             f"the DateTime field {info.reference} in a WIQL clause: its literal is read in the caller's locale and "

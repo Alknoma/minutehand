@@ -5,12 +5,18 @@ each claim to the test that holds it."""
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 from pydantic import JsonValue
 
 from minutehand.adapters.providers.linear import state, wire
+from minutehand.adapters.providers.linear.provider import build
+from minutehand.adapters.store.sqlite import SqliteStore
+from minutehand.application.run_clock import RunClock
+from minutehand.domain.scenario import ProviderSeed
 from tests.providers.linear.linear_workspace import (
     AGENT,
     BUG,
@@ -21,6 +27,8 @@ from tests.providers.linear.linear_workspace import (
     KEY,
     NOOR,
     OPS,
+    SCENARIO,
+    SEED,
     SILT,
     START,
     SURVEY,
@@ -635,3 +643,127 @@ async def test_a_label_is_made_in_a_group_and_a_group_inside_a_group_is_refused(
     assert "a label group made inside another group" in unserved(nested)
     under_plain = await post(client, query, {"i": {"name": "Under", "parentId": state.label_id("silt")}})
     assert "a `parentId` naming no label group" in unserved(under_plain)
+
+
+# --------------------------------------------------------------------------- owners, estimation, the viewer's membership
+
+
+async def test_a_users_owner_says_whether_they_own_the_workspace(client: httpx.AsyncClient) -> None:
+    """DOCUMENTED: `User.owner`: "Whether the user is a workspace owner, which is the highest permission level" (the
+    schema)."""
+    found = data(await post(client, "{ users { nodes { name owner } } viewer { owner } }"))
+    owners = {str(at(u, "name")): at(u, "owner") for u in listed(found, "users", "nodes")}
+    assert (owners["Iris Calder"], owners["Tomas Brandt"], at(found, "viewer", "owner")) == (True, False, False)
+
+
+async def test_a_teams_estimation_type_is_the_one_declared_and_refused_where_none_is(client: httpx.AsyncClient) -> None:
+    """DOCUMENTED: `Team.issueEstimationType`: "Must be one of "notUsed", "exponential", "fibonacci", "linear",
+    "tShirt"" (the schema). Which a team has when nobody chose one is not documented, so a team the world gives none
+    refuses the field by name."""
+    declared = data(await post(client, f'{{ team(id: "{SURVEY}") {{ issueEstimationType }} }}'))
+    assert at(declared, "team", "issueEstimationType") == "fibonacci"
+    undeclared = await post(client, f'{{ team(id: "{INTAKE}") {{ issueEstimationType }} }}')
+    assert "`Team.issueEstimationType`" in unserved(undeclared)
+    made = data(
+        await post(
+            client,
+            'mutation { teamCreate(input: { name: "Dredging", key: "DRG", issueEstimationType: "tShirt" }) '
+            "{ team { issueEstimationType } } }",
+        )
+    )
+    assert at(made, "teamCreate", "team", "issueEstimationType") == "tShirt"
+
+
+async def test_the_viewers_membership_is_its_own_and_null_where_it_is_no_member(workspace: Workspace) -> None:
+    """DOCUMENTED: `Team.viewerMembership`: "The viewer's membership in the team. Null when the viewer is not a
+    member"; `TeamMembership.owner`: "Whether the user is an owner of the team" (the schema)."""
+    query = "{ teams { nodes { key viewerMembership { owner user { id } } } } }"
+    async with client_for(workspace, KEY) as iris:
+        mine = {
+            str(at(t, "key")): at(t, "viewerMembership")
+            for t in listed(data(await post(iris, query)), "teams", "nodes")
+        }
+    assert mine["SUR"] == {"owner": True, "user": {"id": IRIS}}
+    assert mine["INT"] is None
+    async with client_for(workspace) as agent:
+        theirs = {
+            str(at(t, "key")): at(t, "viewerMembership")
+            for t in listed(data(await post(agent, query)), "teams", "nodes")
+        }
+    assert theirs["SUR"] == {"owner": False, "user": {"id": AGENT}}
+    assert theirs["INT"] is None
+
+
+async def test_the_maker_of_a_team_owns_it_only_where_the_plan_has_team_owners(
+    client: httpx.AsyncClient, tmp_path: Path
+) -> None:
+    """DOCUMENTED: teamCreate: "The current user becomes a member and, for private teams or plans with team owners, an
+    owner" (`TeamCreateInput`, the schema). A world that does not declare whether its plan has team owners refuses
+    the maker's `owner` by name."""
+    query = 'mutation { teamCreate(input: { name: "Dredging", key: "DRG" }) { team { viewerMembership { owner } } } }'
+    assert "`TeamMembership.owner` of a `teamCreate` maker" in unserved(await post(client, query))
+    seeded = {**SEED, "organization": {"name": "Estuary Works", "url_key": "estuary", "team_owners": True}}
+    scenario = SCENARIO.model_copy(
+        update={"provider_seeds": [ProviderSeed(provider="linear", body=json.dumps(seeded))]}
+    )
+    clock = RunClock(START)
+    store = SqliteStore(tmp_path / "owners.db", "owners", clock)
+    provider = build()
+    provider.seed(scenario, store)
+    try:
+        async with client_for(Workspace(provider=provider, store=store, clock=clock)) as c:
+            made = data(await post(c, query))
+        assert at(made, "teamCreate", "team", "viewerMembership", "owner") is True
+    finally:
+        store.close()
+
+
+# --------------------------------------------------------------------------- variables, sorting, null cursors
+
+
+async def test_an_argument_bound_to_a_variable_not_supplied_has_no_value(client: httpx.AsyncClient) -> None:
+    """DOCUMENTED: "if hasValue is false ... no entry in coercedValues" for an argument whose variable the request
+    does not supply (https://spec.graphql.org/October2021/#sec-Coercing-Field-Arguments): such an argument is absent,
+    so one this fake does not serve is not asked for until its variable carries a value."""
+    query = (
+        "query($first: Int, $after: String, $filter: IssueFilter, $usort: [UserSortInput!]) { "
+        "issues(first: $first, after: $after, filter: $filter) { nodes { identifier } } "
+        "users(sort: $usort) { nodes { id } } }"
+    )
+    sent: dict[str, JsonValue] = {"first": 2, "filter": {"team": {"key": {"eq": "SUR"}}}}
+    answered = data(await post(client, query, sent))
+    assert at(answered, "issues", "nodes") == [{"identifier": "SUR-3"}, {"identifier": "SUR-2"}]
+    assert unserved(await post(client, query, {**sent, "usort": []})) == "the argument `sort` of `Query.users`"
+
+
+async def test_issues_sort_by_due_date_with_undated_ones_where_nulls_says(client: httpx.AsyncClient) -> None:
+    """DOCUMENTED: `IssueSortInput.dueDate` "Sort by issue due date"; `DueDateSort.order` "The order for the
+    individual sort" and `.nulls` "Whether nulls should be sorted first or last" (the schema). Issues of one due date
+    keep this fake's own order, newest first: Linear documents none."""
+    early = await create(client, title="Dredge the berth", dueDate="2026-08-25")
+    late = await create(client, title="Paint the buoys", dueDate="2026-09-01")
+    query = (
+        'query($s: [IssueSortInput!]) { issues(filter: { team: { key: { eq: "SUR" } } }, sort: $s) '
+        "{ nodes { identifier } } }"
+    )
+
+    async def order(rule: dict[str, JsonValue]) -> list[str]:
+        found = data(await post(client, query, {"s": [{"dueDate": rule}]}))
+        return [str(at(n, "identifier")) for n in listed(found, "issues", "nodes")]
+
+    soonest = await order({"order": "Ascending", "nulls": "last"})
+    assert soonest == [early["identifier"], "SUR-1", late["identifier"], "SUR-3", "SUR-2"]
+    latest = await order({"order": "Descending", "nulls": "first"})
+    assert latest == ["SUR-3", "SUR-2", late["identifier"], "SUR-1", early["identifier"]]
+    by_priority = await post(client, query, {"s": [{"priority": {"order": "Ascending"}}]})
+    assert unserved(by_priority) == "sorting issues by `priority`"
+
+
+async def test_an_explicit_null_cursor_is_refused(workspace: Workspace, client: httpx.AsyncClient) -> None:
+    """The recording of Linear's cursor refusal is of a string that is no cursor
+    (https://github.com/brekkylab/backlot/issues/370); no source gives Linear's answer to `after: null`, so it is
+    refused by name and nothing is read."""
+    before = workspace.store.head()
+    answered = await post(client, "{ issues(first: 1, after: null) { nodes { id } } }")
+    assert "an explicit null `after` cursor" in unserved(answered)
+    assert workspace.store.head() == before

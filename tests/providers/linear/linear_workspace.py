@@ -36,9 +36,10 @@ KEY = "lin_api_surveyor"
 
 SEED = {
     "organization": {"name": "Estuary Works", "url_key": "estuary"},
-    "users": [{"person": "iris", "admin": True}],
+    "users": [{"person": "iris", "admin": True, "owner": True}],
     "teams": [
-        {"name": "Survey", "key": "SUR", "cycles": [{"number": 1, "starts_after": -259200, "lasts": 1209600}]},
+        {"name": "Survey", "key": "SUR", "cycles": [{"number": 1, "starts_after": -259200, "lasts": 1209600}],
+         "issue_estimation_type": "fibonacci", "owners": ["iris"]},
         {"name": "Intake", "key": "INT", "members": ["noor"], "agent": False, "triage": True,
          "states": [{"name": "Triage", "type": "triage"}, {"name": "Backlog", "type": "backlog"},
                     {"name": "Done", "type": "completed"}]},

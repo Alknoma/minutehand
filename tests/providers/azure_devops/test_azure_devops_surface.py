@@ -1,8 +1,8 @@
 """The fake's surface held to Azure DevOps' own machine-readable reference.
 
-`tests/data/vendor_surface/azure_devops.json` is every operation of six api-version 7.1 descriptions of
+`tests/data/vendor_surface/azure_devops.json` is every operation of seven api-version 7.1 descriptions of
 MicrosoftDocs/vsts-rest-api-specs (commit adb28786a3e9349d5b3deb43eb2134b682c33bb2): Core, Operations, Work Item
-Tracking, Work, Graph and Member Entitlement Management. Every operation in it is either served by a handler or
+Tracking, Work, Graph, Member Entitlement Management and Security. Every operation in it is either served by a handler or
 refused by name with a 501; every query parameter and body property a served operation's description documents is
 either acted on or refused by name.
 """
@@ -43,7 +43,7 @@ def test_the_subset_names_the_commit_it_was_cut_from() -> None:
     assert SUBSET["commit"] == "adb28786a3e9349d5b3deb43eb2134b682c33bb2"
     assert [s["host"] for s in SUBSET["sources"]] == [
         "dev.azure.com", "dev.azure.com", "dev.azure.com", "dev.azure.com", "vssps.dev.azure.com",
-        "vsaex.dev.azure.com",
+        "vsaex.dev.azure.com", "dev.azure.com",
     ]  # fmt: skip
     assert {s["version"] for s in SUBSET["sources"]} == {"7.1"}
 
@@ -56,7 +56,7 @@ def test_every_operation_of_the_subset_is_served_or_refused_by_name_and_none_is_
         "neither": sorted(OPERATIONS - served - refused_here),
         "not in the reference": sorted((served | refused_here) - OPERATIONS),
     }
-    assert (len(served), len(refused_here), len(OPERATIONS)) == (24, 181, 205)
+    assert (len(served), len(refused_here), len(OPERATIONS)) == (28, 186, 214)
 
 
 def test_every_documented_query_parameter_of_a_served_operation_is_read_or_refused(org: Org) -> None:
@@ -102,9 +102,9 @@ async def test_a_documented_parameter_the_fake_does_not_act_on_is_refused_501_na
 
 async def test_a_documented_body_property_the_fake_does_not_keep_is_refused_501_naming_it(org: Org) -> None:
     answer = await org.http.post(
-        f"{CORE}/Launch/_apis/wit/workitemsbatch?{V}", json={"ids": [org.seeded(0)], "errorPolicy": "omit"}
+        f"{CORE}/Launch/_apis/wit/workitemsbatch?{V}", json={"ids": [org.seeded(0)], "asOf": "2026-08-01T00:00:00Z"}
     )
-    assert "'errorPolicy' property" in refused(answer, 501)["message"]
+    assert "'asOf' property" in refused(answer, 501)["message"]
 
 
 async def test_a_path_no_route_answers_is_the_recorded_404_page(org: Org) -> None:

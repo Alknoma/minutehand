@@ -328,6 +328,7 @@ class StoredOrganization(Wire):
     instanceId: str
     agent: str = Field(description="The agent's own user id")
     processes: dict[Process, str] = Field(description="Each process's id, its `templateTypeId`")
+    defaultProcess: Process = Field(default=Process.AGILE, description="The process `isDefault` names: the seed's")
     rateLimits: list[StoredRateLimit] = []
 
 
@@ -493,9 +494,10 @@ class WiqlIn(Request):
 class BatchIn(Request):
     """`POST _apis/wit/workitemsbatch` (`WorkItemBatchGetRequest`)."""
 
-    UNSERVED = frozenset({"asOf", "errorPolicy"})
+    UNSERVED = frozenset({"asOf"})
 
     ids: list[int] | None = None
+    errorPolicy: str | None = None
     fields: list[str] | None = None
     expand: str | None = Field(default=None, alias="$expand")
 

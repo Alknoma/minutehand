@@ -59,7 +59,7 @@ ROOT_ARGUMENTS: dict[str, frozenset[str]] = {
     "teams": _PAGE | {"filter"},
     "teamMemberships": _PAGE,
     "workflowStates": _PAGE | {"filter"},
-    "issues": _PAGE | {"filter"},
+    "issues": _PAGE | {"filter", "sort"},
     "searchIssues": _PAGE | {"filter", "term", "teamId", "includeComments"},
     "issueLabels": _PAGE | {"filter"},
     "comments": _PAGE | {"filter"},
@@ -219,12 +219,15 @@ def _validate(selections: list[Selection], on: str, errors: list[wire.Refusal]) 
             _validate(selection.selections, typed.returns, errors)
 
 
-def _served(selections: list[Selection], on: str) -> None:
+def _served(selections: list[Selection], on: str, variables: dict[str, JsonValue]) -> None:
+    """Every field and argument the document asks for is one this provider serves. An argument bound to a variable the
+    request does not supply has no value and is not asked for ("if hasValue is false ... no entry in coercedValues",
+    https://spec.graphql.org/October2021/#sec-Coercing-Field-Arguments)."""
     fields = _fields_of(on)
     assert fields is not None
     for selection in selections:
         if isinstance(selection, Fragment):
-            _served(selection.selections, on)
+            _served(selection.selections, on, variables)
             continue
         if selection.name == "__typename":
             continue
@@ -238,11 +241,11 @@ def _served(selections: list[Selection], on: str) -> None:
             if on not in surface.SERVED_FIELDS or selection.name not in surface.SERVED_FIELDS[on]:
                 raise NotServed(f"`{on}.{selection.name}`")
             allowed = NESTED_ARGUMENTS & frozenset(typed.arguments)
-        for argument in selection.arguments:
-            if argument not in allowed:
+        for argument, value in selection.arguments.items():
+            if argument not in allowed and not _absent(value, variables):
                 raise NotServed(f"the argument `{argument}` of `{on}.{selection.name}`")
         if selection.selections is not None:
-            _served(selection.selections, typed.returns)
+            _served(selection.selections, typed.returns, variables)
 
 
 def _variables_used(selections: list[Selection], into: set[str]) -> None:
@@ -315,7 +318,7 @@ def execute(request: wire.GraphQLIn, context: Context) -> Answer:
         raise wire.undocumented("a document that fails validation more than once (Linear's order for them)")
     if errors:
         raise errors[0]
-    _served(operation.selections, root)
+    _served(operation.selections, root, variables)
     run = _Run(context, variables)
     return run.operation(operation.selections, root)
 
@@ -632,6 +635,8 @@ class _Run:
             return user.active
         if name == "admin":  # enum-lint: exempt a field of Linear's GraphQL schema
             return user.admin
+        if name == "owner":
+            return user.owner
         if name == "guest":  # enum-lint: exempt a field of Linear's GraphQL schema
             return user.guest
         if name == "app":  # enum-lint: exempt a field of Linear's GraphQL schema
@@ -689,6 +694,16 @@ class _Run:
             if team.made_by_api:
                 raise NotServed("`Team.cyclesEnabled` of a team `teamCreate` made: Linear's default is not documented")
             return team.cycles_enabled
+        if name == "issueEstimationType":
+            if team.issue_estimation_type is None:
+                raise NotServed("`Team.issueEstimationType` of a team whose estimation type the world does not declare")
+            return team.issue_estimation_type
+        if name == "viewerMembership":
+            viewer = self.context.caller.id
+            mine = next((m for m in linear.memberships() if m.team == team.id and m.user == viewer), None)
+            if mine is None:
+                return None
+            return self.select(at.selections or [], "TeamMembership", lambda f: self.membership(f, mine))
         if name == "issueCount":
             given = self.arguments(at)
             return len(self._live(linear.team_issues(team.id), given))
@@ -889,6 +904,11 @@ class _Run:
         if name in _RECORD_FIELDS:
             return _record_field(name, membership.id, membership.created_at, membership.updated_at)
         if name == "owner":
+            if membership.owner is None:
+                raise NotServed(
+                    "`TeamMembership.owner` of a `teamCreate` maker: an owner only on plans with team owners, which "
+                    "the world does not declare"
+                )
             return membership.owner
         if name == "team":
             team = self.linear.team(membership.team)
@@ -1018,6 +1038,8 @@ def _page_refusals(page: dict[str, JsonValue], given: dict[str, JsonValue]) -> l
         value = page[key]
         constraints: dict[str, JsonValue] = {}
         if key in ("after", "before"):
+            if value is None:
+                raise wire.undocumented(f"an explicit null `{key}` cursor")
             if not isinstance(value, str) or not wire.is_uuid(value):
                 constraints["customValidation"] = f"{key} is not a valid pagination cursor identifier"
             clash = [k for k in (("after", "first") if key == "before" else ("before", "last")) if k in page]
@@ -1063,6 +1085,10 @@ def _page(items: list[Node], given: dict[str, JsonValue]) -> Page:
     if order not in ("createdAt", "updatedAt"):
         raise wire.undocumented(f"an orderBy of {order!r}")
     ordered = sorted(items, key=lambda i: (_stamp_of(i, order == "updatedAt"), i.id), reverse=True)
+    if "sort" in given:
+        if "orderBy" in given:
+            raise wire.undocumented("`sort` beside `orderBy`")
+        ordered = _sorted(ordered, given["sort"])
     ids = [i.id for i in ordered]
     if "last" in given:
         last = given["last"]
@@ -1084,6 +1110,37 @@ def _page(items: list[Node], given: dict[str, JsonValue]) -> Page:
             raise wire.undocumented("an `after` cursor naming no node of the connection")
         start = ids.index(cursor) + 1
     return Page(ordered[start : start + first], has_next=start + first < len(ordered), has_previous=False)
+
+
+def _sorted(ordered: list[Node], sort: JsonValue) -> list[Node]:
+    """`sort: [{ dueDate: { order, nulls } }]`: "Sort by issue due date" (`IssueSortInput.dueDate`), "The order for the
+    individual sort" and "Whether nulls should be sorted first or last" (`DueDateSort`, the schema). Issues of one due
+    date keep the order they had before it, newest first, which is this fake's own: Linear documents no tie order. Any
+    other sort key, more than one, or a `DueDateSort` without both members is refused by name."""
+    if not isinstance(sort, list) or len(sort) != 1 or not isinstance(sort[0], dict):
+        raise wire.undocumented("a `sort` other than one `IssueSortInput`")
+    entry = sort[0]
+    for key in entry:
+        if key not in surface.INPUTS["IssueSortInput"]:
+            raise wire.undocumented(f"`{key}` in an IssueSortInput, which Linear's schema does not give it")
+        if key != "dueDate":
+            raise NotServed(f"sorting issues by `{key}`")
+    if "dueDate" not in entry:
+        raise wire.undocumented("an empty IssueSortInput")
+    rule = entry["dueDate"]
+    if not isinstance(rule, dict) or set(rule) != {"order", "nulls"}:
+        raise NotServed("a `dueDate` sort without both `order` and `nulls`, whose defaults are not documented")
+    order, nulls = rule["order"], rule["nulls"]
+    if order not in ("Ascending", "Descending") or nulls not in ("first", "last"):
+        raise wire.undocumented(f"a `dueDate` sort of order {order!r} and nulls {nulls!r}")
+    issues = [i for i in ordered if isinstance(i, wire.LinearIssue)]
+    if len(issues) != len(ordered):
+        raise NotServed("`sort` on a connection that is not of issues")
+    descending = order == "Descending"
+    dated = sorted((i for i in issues if i.due_date is not None), key=lambda i: str(i.due_date), reverse=descending)
+    undated = [i for i in issues if i.due_date is None]
+    together: list[Node] = [*undated, *dated] if nulls == "first" else [*dated, *undated]
+    return together
 
 
 def _stamp_of(item: Node, updated: bool) -> str:

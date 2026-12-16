@@ -269,3 +269,40 @@ async def test_a_target_date_seeded_as_a_delay_is_midnight_utc_of_that_day(org: 
 def test_a_seeded_work_item_with_both_target_date_and_target_after_is_refused() -> None:
     with pytest.raises(ValidationError, match="target_after"):
         SeededWorkItem.model_validate({"ticket": "x", "target_date": "2026-09-01", "target_after": "P1D"})
+
+
+async def test_a_batch_under_omit_leaves_out_an_id_the_organization_does_not_hold(org: Org) -> None:
+    """As recorded (`tests/data/azure_devops/observed/batch_omit.http`): the missing id is left out, not answered null."""
+    body = {"ids": [org.seeded(NOTES), 999999999], "$expand": "relations", "errorPolicy": "omit"}
+    found = ok(await org.http.post(f"{CORE}/_apis/wit/workitemsbatch?{V}", json=body))
+    assert found["count"] == 1 and [i["id"] for i in found["value"]] == [org.seeded(NOTES)]
+    failed = await org.http.post(f"{CORE}/_apis/wit/workitemsbatch?{V}", json=body | {"errorPolicy": "fail"})
+    assert refused(failed, 404)["typeKey"] == "WorkItemUnauthorizedAccessException"
+
+
+async def test_a_history_written_in_a_patch_is_a_comment_the_comments_list(org: Org) -> None:
+    """The Update example writes "Johnnie is going to take this work over." to item 299's System.History, and the
+    Get Comments example lists it as a comment of 299."""
+    notes = org.seeded(NOTES)
+    org.clock.jump(START + timedelta(minutes=10))
+    changed = ok(await org.http.patch(f"{CORE}/_apis/wit/workitems/{notes}?{V}&$expand=relations",
+                                      **patch({"op": "add", "path": "/fields/System.History", "value": "Taking this over."})))  # fmt: skip
+    assert changed["fields"]["System.History"] == "Taking this over." and changed["rev"] == 2
+    listed = ok(await org.http.get(f"{CORE}/Launch/_apis/wit/workItems/{notes}/comments?{PREVIEW}"))
+    assert listed["comments"][0]["text"] == "Taking this over."
+    assert listed["comments"][0]["createdBy"]["id"] == AGENT
+    assert listed["comments"][0]["createdDate"] == "2026-08-24T11:00:03Z"
+    again = ok(await org.http.get(f"{CORE}/_apis/wit/workitems/{notes}?{V}"))
+    assert again["fields"]["System.CommentCount"] == 3
+
+
+async def test_a_work_item_created_with_a_relation_reads_it_back(org: Org) -> None:
+    notes = org.seeded(NOTES)
+    made = ok(await org.http.post(f"{CORE}/Launch/_apis/wit/workitems/$Task?{V}&$expand=relations", **patch(
+        {"op": "add", "path": "/fields/System.Title", "value": "Proof the notes"},
+        {"op": "add", "path": "/relations/-", "value": {"rel": "System.LinkTypes.Hierarchy-Reverse",
+                                                         "url": f"{CORE}/_apis/wit/workItems/{notes}"}})))  # fmt: skip
+    assert [(r["rel"], r["url"]) for r in made["relations"]] == [
+        ("System.LinkTypes.Hierarchy-Reverse", f"{CORE}/_apis/wit/workItems/{notes}")
+    ]
+    assert made["fields"]["System.Parent"] == notes

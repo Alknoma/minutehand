@@ -51,6 +51,10 @@ READ_ONLY = frozenset({"System.Id", "System.Rev", "System.CreatedDate", "System.
                        "System.Parent", "Microsoft.VSTS.Common.StateChangeDate"})  # fmt: skip
 """Fields Azure DevOps fills itself; a patch naming one is refused by name (its answer is not documented)."""
 LINKS = state.LINKS
+HISTORY = "System.History"
+"""Writing it adds a comment: the Update reference's example writes "Johnnie is going to take this work over." to work
+item 299's System.History (PATCH__wit_workitems__taskId_3.json), and Comments - Get Comments' example lists that text
+as a comment of 299 (GET__wit_workitems__issueId__comments_3.json)."""
 LINK_ATTRIBUTES = frozenset({"comment"})
 """The relation attributes a patch may set: Azure DevOps' own `comment` (the Update reference's "Add a link")."""
 PARENT_OF = state.PARENT_OF
@@ -486,8 +490,37 @@ class AdoApi:
         }
 
     def projects_list(self, call: Call) -> Answer:
-        found = self._projects_made()
-        return 200, _listed(_paged(call.request, [wire.project_ref(call.org, p) for p in found]))
+        """https://learn.microsoft.com/en-us/rest/api/azure/devops/core/projects/list — `continuationToken` is
+        "Pointer that shows how many projects already been fetched": that many are passed over, as `$skip` passes
+        over its count."""
+        found = [wire.project_ref(call.org, p) for p in self._projects_made()]
+        fetched = _count(call.request, "continuationToken") or 0
+        return 200, _listed(_paged(call.request, list(found[fetched:])))
+
+    def processes_list(self, call: Call) -> Answer:
+        """https://learn.microsoft.com/en-us/rest/api/azure/devops/core/processes/list — each process the
+        organization holds: `id`, `name`, `url`, `type` (`system`: the default processes) and `isDefault`."""
+        org = self._world.organization()
+        return 200, _listed([self.process_out(call, p, pid, org) for p, pid in org.processes.items()])
+
+    def process_get(self, call: Call) -> Answer:
+        org = self._world.organization()
+        wanted = call.params["processId"].lower()
+        found = next(((p, pid) for p, pid in org.processes.items() if pid.lower() == wanted), None)
+        if found is None:
+            raise NotServed(f"a process {wanted!r} the organization has not got: its answer is not recorded")
+        return 200, self.process_out(call, found[0], found[1], org)
+
+    def process_out(self, call: Call, process: wire.Process, pid: str, org: wire.StoredOrganization) -> wire.Json:
+        url = f"https://dev.azure.com/{call.org}/_apis/process/processes/{pid}"
+        return {
+            "id": pid,
+            "name": process.value,
+            "url": url,
+            "type": "system",
+            "isDefault": process is org.defaultProcess,
+            "_links": {"self": {"href": url}},
+        }
 
     def _projects_made(self) -> list[wire.StoredProject]:
         return sorted(self._world.projects(), key=lambda p: (p.lastUpdateTime, p.name.lower()))
@@ -588,6 +621,30 @@ class AdoApi:
             )
         return kind
 
+    def type_categories(self, call: Call) -> Answer:
+        """https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-item-type-categories/list — each category
+        holding a type the project has, its `defaultWorkItemType` the first of them; the type `url` names the type
+        by its reference name, as recorded (`tests/data/azure_devops/observed/type_categories.http`)."""
+        assert call.project is not None
+        project = call.project
+        base = f"https://dev.azure.com/{call.org}/{project.id}/_apis/wit"
+        found: list[JsonValue] = []
+        for name, reference, members in CATEGORIES[project.process]:
+            held = [k for m in members if (k := project.work_item_type(m)) is not None]
+            if not held:
+                continue
+            refs: list[JsonValue] = [{"name": k.name, "url": f"{base}/workItemTypes/{k.referenceName}"} for k in held]
+            found.append(
+                {
+                    "name": name,
+                    "referenceName": reference,
+                    "defaultWorkItemType": refs[0],
+                    "workItemTypes": refs,
+                    "url": f"{base}/workItemTypeCategories/{reference}",
+                }
+            )
+        return 200, _listed(found)
+
     def types_list(self, call: Call) -> Answer:
         assert call.project is not None
         project = call.project
@@ -635,8 +692,12 @@ class AdoApi:
 
     def items_batch(self, call: Call) -> Answer:
         """https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-items/get-work-items-batch — at most
-        200 ids; an id the organization does not hold is the recorded 404 (`errorPolicy` left at its default)."""
+        200 ids; an id the organization does not hold is the recorded 404 under `errorPolicy` fail (the default), and
+        under omit is left out of the answer, as recorded (`tests/data/azure_devops/observed/batch_omit.http`)."""
         body = wire.read_body(wire.BatchIn, call.raw)
+        policy: str = (body.errorPolicy or "fail").lower()
+        if policy not in ("fail", "omit"):
+            raise NotServed(f"errorPolicy={body.errorPolicy!r}: the description names fail and omit")
         if not body.ids:
             raise NotServed("a batch read with no ids: what Azure DevOps answers is not documented")
         if len(body.ids) > 200:
@@ -650,6 +711,8 @@ class AdoApi:
         for reference in body.ids:
             item = self._world.item(reference)
             if item is None or (call.project is not None and item.project != call.project.id):
+                if policy == "omit":
+                    continue
                 raise wire.no_work_item(reference)
             found.append(self.item_out(call, item, wanted=body.fields, expand=expand, batch=True))
         self._world.saw(state.organization_ref(), Operation.SEARCH)
@@ -689,15 +752,17 @@ class AdoApi:
                 seed.PRIORITY: 2,
             },
         )
-        item, holders = self._patched(call.org, project, kind, item, operations, creating=True)
-        for holder in holders:
-            self._world.write_item(holder, actor=Actor.AGENT, create=False)
+        item, holders, histories = self._patched(call.org, project, kind, item, operations, creating=True)
         if not state.text_field(item.fields, state.TITLE):
             raise NotServed(
                 "a work item created without System.Title: the rule error Azure DevOps answers is not recorded"
             )
+        for holder in holders:
+            self._world.write_item(holder, actor=Actor.AGENT, create=False)
         self._world.write_item(item, actor=Actor.AGENT, create=True)
-        return 200, self.item_out(call, item, wanted=None, expand=expand)
+        for text in histories:
+            self.add_comment(item, text, by=call.user, actor=Actor.AGENT)
+        return 200, self.item_out(call, _with_history(item, histories), wanted=None, expand=expand)
 
     def item_update(self, call: Call) -> Answer:
         """https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-items/update — a JSON Patch; each
@@ -722,7 +787,7 @@ class AdoApi:
         assert project is not None
         kind = project.work_item_type(state.text_field(item.fields, state.WORK_ITEM_TYPE) or "")
         assert kind is not None
-        changed, holders = self._patched(org, project, kind, item, operations, creating=False)
+        changed, holders, histories = self._patched(org, project, kind, item, operations, creating=False)
         for holder in holders:
             self._world.write_item(holder, actor=actor, create=False)
         stamp = wire.ado_time(self._now())
@@ -733,7 +798,12 @@ class AdoApi:
             fields[seed.STATE_CHANGE_DATE] = stamp
         changed = changed.model_copy(update={"fields": fields, "rev": item.rev + 1})
         self._world.write_item(changed, actor=actor, create=False)
-        return changed
+        author = by or state.text_field(changed.fields, seed.CHANGED_BY)
+        for text in histories:
+            if author is None:
+                raise ValueError(f"work item {changed.id} names no one who changed it to write its History as")
+            self.add_comment(changed, text, by=author, actor=actor)
+        return _with_history(changed, histories)
 
     def _patched(
         self,
@@ -744,10 +814,12 @@ class AdoApi:
         operations: list[wire.PatchOperation],
         *,
         creating: bool,
-    ) -> tuple[wire.StoredWorkItem, list[wire.StoredWorkItem]]:
-        """The item as the patch leaves it, and each other item whose link to it the patch removed; nothing is
-        written, so a patch refused part way writes nothing."""
+    ) -> tuple[wire.StoredWorkItem, list[wire.StoredWorkItem], list[str]]:
+        """The item as the patch leaves it, each other item whose link to it the patch removed, and each text written
+        to System.History, which becomes a comment; nothing is written, so a patch refused part way writes nothing."""
         fields: dict[str, JsonValue] = dict(item.fields)
+        fields.pop(HISTORY, None)
+        histories: list[str] = []
         relations = list(item.relations)
         holders: list[wire.StoredWorkItem] = []
         before = None if creating else state.text_field(item.fields, state.STATE)
@@ -769,6 +841,11 @@ class AdoApi:
                     )
                 if reference not in held:
                     raise NotServed(f"{reference} on a {kind.name}: this fake holds no such field for the type")
+                if reference == HISTORY:
+                    if op not in ("add", "replace") or not isinstance(operation.value, str) or not operation.value:
+                        raise NotServed(f"the JSON Patch operation {op!r} on System.History with {operation.value!r}")
+                    histories.append(operation.value)
+                    continue
                 if op == "remove":
                     if reference in (state.TITLE, state.STATE):
                         raise NotServed(f"removing {reference}: the rule error Azure DevOps answers is not recorded")
@@ -800,7 +877,7 @@ class AdoApi:
                 f"moving a {kind.name} from {before or 'nothing'} to {after.name}: its workflow has no such transition"
             )
         fields[state.STATE] = after.name
-        return item.model_copy(update={"fields": fields, "relations": relations}), holders
+        return item.model_copy(update={"fields": fields, "relations": relations}), holders, histories
 
     def _unlink(
         self, item: wire.StoredWorkItem, relations: list[wire.StoredRelation], index: str
@@ -1110,8 +1187,34 @@ class AdoApi:
             raise NotServed("a user descriptor the organization has not got: its answer is not recorded")
         return 200, wire.graph_user(call.org, user)
 
+    def descriptor_get(self, call: Call) -> Answer:
+        """https://learn.microsoft.com/en-us/rest/api/azure/devops/graph/descriptors/get — a storage key (here a
+        user's id) resolved to its descriptor, with the `_links` the example carries (GetDescriptorById.json)."""
+        user = self._world.user(call.params["storageKey"].lower())
+        if user is None:
+            raise NotServed("a storage key the organization has not got: its answer is not recorded")
+        base = f"https://vssps.dev.azure.com/{call.org}/_apis/Graph"
+        return 200, {
+            "value": user.descriptor,
+            "_links": {
+                "self": {"href": f"{base}/Descriptors/{user.id}"},
+                "storageKey": {"href": f"{base}/StorageKeys/{user.descriptor}"},
+                "subject": {"href": f"{base}/Users/{user.descriptor}"},
+            },
+        }
+
     def entitlements(self, call: Call) -> Answer:
+        """https://learn.microsoft.com/en-us/rest/api/azure/devops/memberentitlementmanagement/user-entitlements/search-user-entitlements
+        — `$filter` clauses joined by `and`: `name eq '<text>'` keeps users whose display name or mail contains the
+        text, `userType eq 'member'|'guest'`, `licenseId eq 'Account-<Stakeholder|Express|Advanced>'`,
+        `licenseStatus eq 'Disabled'`. One page: a `continuationToken` this fake never gave is refused by name."""
+        token = _param(call.request, "continuationToken")
+        if token:
+            raise NotServed("a continuationToken this fake never gave: it answers every user in one page")
         users = self._world.users()
+        text = _param(call.request, "$filter")
+        if text is not None and text.strip():
+            users = _filtered(users, text)
         return 200, {"items": [wire.user_entitlement(call.org, u) for u in users], "totalCount": len(users)}
 
     def entitlement(self, call: Call) -> Answer:
@@ -1119,6 +1222,79 @@ class AdoApi:
         if user is None:
             raise NotServed("a user id the organization has not got: its answer is not recorded")
         return 200, wire.user_entitlement(call.org, user)
+
+
+_FILTER = re.compile(r"^\s*(name|userType|licenseId|licenseStatus)\s+eq\s+'((?:[^']|'')*)'\s*$", re.IGNORECASE)
+_LICENSES = {"account-stakeholder": wire.AccessLevel.STAKEHOLDER, "account-express": wire.AccessLevel.EXPRESS,
+             "account-advanced": wire.AccessLevel.ADVANCED}  # fmt: skip
+
+
+def _filtered(users: list[wire.StoredUser], text: str) -> list[wire.StoredUser]:
+    """Users the `$filter` keeps; an `or`, a parenthesis or a clause outside the four documented is refused."""
+    clauses = re.split(r"\s+and\s+", text.strip(), flags=re.IGNORECASE)
+    for clause in clauses:
+        found = _FILTER.match(clause)
+        if found is None:
+            raise NotServed(
+                f"the $filter clause {clause!r}: this fake reads `<name|userType|licenseId|licenseStatus> eq '<value>'` joined by and"
+            )
+        field: str = found.group(1).lower()
+        value = found.group(2).replace("''", "'")
+        if field == "name":
+            exact = [u for u in users if value in u.displayName or value in u.mail]
+            folded = [
+                u
+                for u in users
+                if value.casefold() in u.displayName.casefold() or value.casefold() in u.mail.casefold()
+            ]
+            if exact != folded:
+                raise NotServed(f"name eq {value!r}: whether the match minds letter case is not documented")
+            users = exact
+        elif field == "usertype":
+            if value.lower() not in ("member", "guest"):
+                raise NotServed(f"userType eq {value!r}: the description names member and guest")
+            users = [u for u in users if u.guest is (value.lower() == "guest")]
+        elif field == "licenseid":
+            if value.lower() not in _LICENSES:
+                raise NotServed(f"licenseId eq {value!r}: this fake holds Account-Stakeholder, -Express and -Advanced")
+            users = [u for u in users if u.license is _LICENSES[value.lower()]]
+        else:
+            if value.lower() != "disabled":
+                raise NotServed(f"licenseStatus eq {value!r}: the description says only Disabled is supported")
+            users = [u for u in users if not u.active]
+    return users
+
+
+CATEGORIES: dict[wire.Process, list[tuple[str, str, list[str]]]] = {
+    wire.Process.AGILE: [("Bug Category", "Microsoft.BugCategory", ["Bug"]),
+                         ("Epic Category", "Microsoft.EpicCategory", ["Epic"]),
+                         ("Feature Category", "Microsoft.FeatureCategory", ["Feature"]),
+                         ("Requirement Category", "Microsoft.RequirementCategory", ["User Story"]),
+                         ("Task Category", "Microsoft.TaskCategory", ["Task"])],
+    wire.Process.SCRUM: [("Bug Category", "Microsoft.BugCategory", ["Bug"]),
+                         ("Epic Category", "Microsoft.EpicCategory", ["Epic"]),
+                         ("Feature Category", "Microsoft.FeatureCategory", ["Feature"]),
+                         ("Requirement Category", "Microsoft.RequirementCategory", ["Product Backlog Item"]),
+                         ("Task Category", "Microsoft.TaskCategory", ["Task"])],
+    wire.Process.BASIC: [("Bug Category", "Microsoft.BugCategory", ["Issue"]),
+                         ("Epic Category", "Microsoft.EpicCategory", ["Epic"]),
+                         ("Requirement Category", "Microsoft.RequirementCategory", ["Issue"]),
+                         ("Task Category", "Microsoft.TaskCategory", ["Task"])],
+}  # fmt: skip
+"""The categories a process's types sit in, in the order the recorded and documented lists give them: Basic's as
+recorded (`tests/data/azure_devops/observed/type_categories.http`); Scrum's Bug, Feature, Requirement (Product
+Backlog Item) and Task as the List example gives them (GET__wit_workItemTypeCategories.json); Agile's with User Story
+as its requirement level (https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/choose-process).
+A category none of whose types the project holds is left out; the test, code review and feedback categories hold
+types this fake has not got. Agile's Issue sits in none of these, and is in no category here."""
+
+
+def _with_history(item: wire.StoredWorkItem, histories: list[str]) -> wire.StoredWorkItem:
+    """The revision as its answer shows it: System.History holding what the patch wrote to it, as the Update
+    example's answer does; it is not kept on the item, whose comments hold it."""
+    if not histories:
+        return item
+    return item.model_copy(update={"fields": item.fields | {HISTORY: histories[-1]}})
 
 
 def _start(token: str | None) -> int:
@@ -1165,8 +1341,11 @@ def _served(api: AdoApi) -> list[Served]:
     no_project = lambda key: key.replace("/{project}", "", 1)  # noqa: E731
     return [
         s("GET", f"{org}/_apis/connectionData", api.connection_data),
-        s("GET", f"{org}/_apis/projects", api.projects_list, reads=f({"$top", "$skip"}),
-          refuses=f({"stateFilter", "continuationToken", "getDefaultTeamImageUrl"})),
+        s("GET", f"{org}/_apis/projects", api.projects_list, reads=f({"$top", "$skip", "continuationToken"}),
+          refuses=f({"stateFilter", "getDefaultTeamImageUrl"})),
+        s("GET", f"{org}/_apis/process/processes", api.processes_list),
+        s("GET", f"{org}/_apis/process/processes/{{processId}}", api.process_get),
+        s("GET", f"{project}/_apis/wit/workitemtypecategories", api.type_categories),
         s("POST", f"{org}/_apis/projects", api.project_create),
         s("GET", f"{org}/_apis/projects/{{projectId}}", api.project_get, reads=f({"includeCapabilities"}),
           refuses=f({"includeHistory"})),
@@ -1197,8 +1376,9 @@ def _served(api: AdoApi) -> list[Served]:
         s("GET", f"{GRAPH}/{{organization}}/_apis/graph/users", api.graph_users, preview=True,
           refuses=f({"subjectTypes", "continuationToken", "scopeDescriptor"})),
         s("GET", f"{GRAPH}/{{organization}}/_apis/graph/users/{{userDescriptor}}", api.graph_user, preview=True),
+        s("GET", f"{GRAPH}/{{organization}}/_apis/graph/descriptors/{{storageKey}}", api.descriptor_get),
         s("GET", f"{ENTITLEMENTS}/{{organization}}/_apis/userentitlements", api.entitlements,
-          refuses=f({"continuationToken", "select", "$filter", "$orderBy"})),
+          reads=f({"continuationToken", "$filter"}), refuses=f({"select", "$orderBy"})),
         s("GET", f"{ENTITLEMENTS}/{{organization}}/_apis/userentitlements/{{userId}}", api.entitlement),
     ]  # fmt: skip
 

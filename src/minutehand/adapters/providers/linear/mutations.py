@@ -332,6 +332,8 @@ class Mutations:
         sent = wire.read_input(wire.TeamCreateIn, _input("TeamCreateInput", value), "TeamCreateInput")
         if self.linear.team_by_key(sent.key) is not None:
             raise wire.undocumented("a team created with a key another team holds")
+        if sent.issueEstimationType is not None and sent.issueEstimationType not in wire.ESTIMATION_TYPES:
+            raise wire.undocumented("an `issueEstimationType` the schema does not list")
         made = self.linear.mint("team")
         team = wire.LinearTeam(
             id=made,
@@ -339,6 +341,7 @@ class Mutations:
             key=sent.key,
             description=sent.description,
             made_by_api=True,
+            issue_estimation_type=sent.issueEstimationType,
             created_at=self.at,
             updated_at=self.at,
         )
@@ -354,7 +357,12 @@ class Mutations:
             for name, kind in state.DEFAULT_STATES
         ]
         membership = wire.LinearMembership(
-            id=self.linear.mint("membership"), team=made, user=self.caller.id, created_at=self.at, updated_at=self.at
+            id=self.linear.mint("membership"),
+            team=made,
+            user=self.caller.id,
+            owner=self.linear.organization().team_owners,
+            created_at=self.at,
+            updated_at=self.at,
         )
         self.linear.put_record(team, parent=state.TEAMS, actor=Actor.AGENT)
         for status in statuses:

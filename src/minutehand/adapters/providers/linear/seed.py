@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 from datetime import timedelta
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from pydantic import Field
 
@@ -39,6 +39,11 @@ _KEY = re.compile(r"[^A-Za-z0-9]")
 class SeedOrganization(Model):
     name: str = state.WORKSPACE_NAME
     url_key: str = Field(default=state.WORKSPACE_URL_KEY, pattern=r"^[a-z0-9-]+$")
+    team_owners: bool | None = Field(
+        default=None,
+        description="Whether the plan has team owners, which makes `teamCreate`'s maker an owner; None: not declared, "
+        "and that membership's `owner` is refused by name",
+    )
 
 
 class SeedAgent(Model):
@@ -48,6 +53,7 @@ class SeedAgent(Model):
     email: str = state.AGENT_EMAIL
     display_name: str | None = Field(default=None, description="None: the email's local part")
     admin: bool = False
+    owner: bool = Field(default=False, description="A workspace owner")
 
 
 class SeedUser(Model, Keyed):
@@ -57,6 +63,7 @@ class SeedUser(Model, Keyed):
     person: str = Field(description="Person.key")
     display_name: str | None = Field(default=None, description="None: the email's local part")
     admin: bool = False
+    owner: bool = Field(default=False, description="A workspace owner")
 
 
 class SeedState(Model, Keyed):
@@ -86,6 +93,11 @@ class SeedTeam(Model, Keyed):
         default=None, description="In order; None: Backlog, Todo, In Progress, Done and Canceled"
     )
     triage: bool = Field(default=False, description="Triage enabled: an issue made with no state starts in Triage")
+    issue_estimation_type: Literal["notUsed", "exponential", "fibonacci", "linear", "tShirt"] | None = Field(
+        default=None, description="None: not declared, and `Team.issueEstimationType` is refused by name"
+    )
+    owners: list[str] = Field(default=[], description="Person keys of its owners, each a member")
+    agent_owner: bool = Field(default=False, description="Whether the agent's user owns it (a member, then)")
     cycles: list[SeedCycle] = []
 
 
@@ -219,6 +231,7 @@ class _Seeding:
                 id=ORGANIZATION_ID,
                 name=self.seed.organization.name,
                 url_key=self.seed.organization.url_key,
+                team_owners=self.seed.organization.team_owners,
                 created_at=self.at,
             ),
             parent=state.ORGANIZATION,
@@ -234,6 +247,7 @@ class _Seeding:
                 display_name=agent.display_name or agent.email.split("@")[0],
                 email=agent.email,
                 admin=agent.admin,
+                owner=agent.owner,
                 created_at=self.at,
                 updated_at=self.at,
             ),
@@ -254,6 +268,7 @@ class _Seeding:
                     email=email,
                     active=person.account is not Account.DEACTIVATED,
                     admin=given.admin,
+                    owner=given.owner,
                     guest=person.account is Account.GUEST,
                     app=person.account is Account.BOT,
                     title=person.title,
@@ -284,6 +299,7 @@ class _Seeding:
                 key=team_key(team),
                 description=team.description,
                 triage_enabled=team.triage,
+                issue_estimation_type=team.issue_estimation_type,
                 cycles_enabled=bool(team.cycles),
                 created_at=self.at,
                 updated_at=self.at,
@@ -293,10 +309,19 @@ class _Seeding:
         )
         members = [p.key for p in self.scenario.people] if team.members is None else team.members
         users = [*([AGENT_ID] if team.agent else []), *(self.user(k) for k in members)]
+        owners = [*([AGENT_ID] if team.agent_owner else []), *(self.user(k) for k in team.owners)]
+        for owner in owners:
+            if owner not in users:
+                raise ValueError(f"the linear team {team.name!r} has an owner who is not one of its members")
         for user in users:
             self.linear.put_record(
                 wire.LinearMembership(
-                    id=state.membership_id(made, user), team=made, user=user, created_at=self.at, updated_at=self.at
+                    id=state.membership_id(made, user),
+                    team=made,
+                    user=user,
+                    owner=user in owners,
+                    created_at=self.at,
+                    updated_at=self.at,
                 ),
                 parent=state.MEMBERSHIPS,
                 actor=Actor.SCENARIO,

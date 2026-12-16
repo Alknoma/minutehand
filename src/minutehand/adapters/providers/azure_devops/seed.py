@@ -285,6 +285,9 @@ class AzureDevOpsSeed(Model):
     users: list[SeededUser] = []
     credentials: list[SeededCredential] = []
     process_ids: dict[wire.Process, str] = Field(default={}, description="Each process's id, where the seed names one")
+    default_process: wire.Process = Field(
+        default=wire.Process.AGILE, description="The organization's default process (`isDefault`): the seed's choice"
+    )
     projects: list[SeededProject] = []
     work_items: list[SeededWorkItem] = []
     rate_limits: list[wire.StoredRateLimit] = []
@@ -390,6 +393,7 @@ def seed(scenario: Scenario, world: Store) -> None:
             instanceId=str(uuid.uuid5(_IDS, f"instance/{org}")),
             agent=agent,
             processes=processes,
+            defaultProcess=spec.default_process,
             rateLimits=spec.rate_limits,
         ),
         actor=Actor.SCENARIO,

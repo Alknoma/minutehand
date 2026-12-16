@@ -6,12 +6,12 @@ real service, or refused by name. Each row names its source and the test that ho
 
 ## Sources
 
-- **The descriptions.** Six api-version 7.1 OpenAPI descriptions from MicrosoftDocs/vsts-rest-api-specs at commit
+- **The descriptions.** Seven api-version 7.1 OpenAPI descriptions from MicrosoftDocs/vsts-rest-api-specs at commit
   `adb28786a3e9349d5b3deb43eb2134b682c33bb2` (Core, Operations, Work Item Tracking, Work, Graph, Member Entitlement
-  Management), and their `httpExamples`. The repository's own address now answers 404; the commit is Microsoft's
+  Management, Security), and their `httpExamples`. The repository's own address now answers 404; the commit is Microsoft's
   build commit "Rest documents updated by build 31488444", fetched 2026-12-16 from a fork holding it unchanged:
   https://github.com/TavoElgueaLopez/vsts-rest-api-specs/tree/adb28786a3e9349d5b3deb43eb2134b682c33bb2/specification.
-  Every operation of the six is committed as `tests/data/vendor_surface/azure_devops.json`, with each one's query
+  Every operation of the seven is committed as `tests/data/vendor_surface/azure_devops.json`, with each one's query
   parameters and body properties. Rows citing an example name its file under `specification/<area>/7.1/httpExamples/`.
 - **The REST reference.** https://learn.microsoft.com/en-us/rest/api/azure/devops/?view=azure-devops-rest-7.1, one
   page per operation; and Azure Boards' pages on processes, workflows, fields and WIQL, cited row by row.
@@ -21,7 +21,7 @@ real service, or refused by name. Each row names its source and the test that ho
 
 ## Coverage
 
-Of the 205 operations in the six descriptions, 24 are served and 181 are refused by name: the app raises
+Of the 214 operations in the seven descriptions, 28 are served and 186 are refused by name: the app raises
 `NotServed`, answered 501 in Azure DevOps' error body naming the method and the description's host and template
 (`surface.UNSERVED`). A path under a claimed host that no route answers is the recorded HTML 404, and a method a route
 has not got the recorded 405. For each served operation, every query parameter and body property the description
@@ -50,7 +50,16 @@ organization may give an invalid token (a public organization answered an unissu
 | A version above 7.2 is 400 `VssVersionOutOfRangeException`, naming the latest as 7.2 | observed | `tests/data/azure_devops/observed/api_version_out_of_range.http` | `test_a_recorded_refusal_is_answered_with_its_status_and_body` |
 | A preview resource (comments, Graph users) asked for as `7.1` is 400 `VssInvalidPreviewVersionException`; the descriptions mark which resources are previews (`x-ms-preview`) | observed | `tests/data/azure_devops/observed/comments_without_preview.http` | `test_a_recorded_refusal_is_answered_with_its_status_and_body`, `test_graph_users_without_preview_is_the_recorded_400` |
 | Comments of a work item the organization does not hold: 404 `TF401231: Work item <id> does not exist.`, `WorkItemNotFoundException` | observed | `tests/data/azure_devops/observed/comments_unknown_item.http` | `test_a_recorded_refusal_is_answered_with_its_status_and_body` |
-| A batch naming a work item the organization does not hold is the same 404 as a read | observed | `tests/data/azure_devops/observed/batch_unknown_item.http` | `test_a_recorded_refusal_is_answered_with_its_status_and_body` |
+| A batch naming a work item the organization does not hold is the same 404 as a read, under `errorPolicy` fail (the default) | observed | `tests/data/azure_devops/observed/batch_unknown_item.http` | `test_a_recorded_refusal_is_answered_with_its_status_and_body` |
+| Under `errorPolicy` omit, a batch leaves an id the organization does not hold out of its answer (it is not answered null) | observed | `tests/data/azure_devops/observed/batch_omit.http` | `test_a_batch_under_omit_leaves_out_an_id_the_organization_does_not_hold` |
+| A text written to `System.History` in a create or update becomes a comment by the writer, listed by the comments endpoint; the revision's answer carries it under `System.History` | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-items/update (its example writes "Johnnie is going to take this work over." to item 299's History), https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/comments/get-comments (its example lists that text as a comment of 299) | `test_a_history_written_in_a_patch_is_a_comment_the_comments_list` |
+| A create takes `add` on `/relations/-` beside its fields, and `$expand=relations` answers the relations | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-items/create | `test_a_work_item_created_with_a_relation_reads_it_back` |
+| Work item type categories: `name`, `referenceName`, `defaultWorkItemType`, `workItemTypes` (each `name` and a `url` naming the type by its reference name) and `url`; Basic's Bug and Requirement categories hold Issue, its Epic and Task categories Epic and Task (recorded); Scrum's Bug, Feature, Requirement (Product Backlog Item) and Task (the List example); Agile's Requirement category holds User Story; a category none of whose types the project has is left out | observed | `tests/data/azure_devops/observed/type_categories.http`, https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/work-item-type-categories/list, https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/choose-process | `test_work_item_type_categories_hold_the_projects_types_by_process` |
+| Processes list `id`, `name`, `url`, `type` (`system`) and `isDefault`; one reads by its id | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/core/processes/list | `test_processes_list_the_organizations_with_the_default_marked` |
+| A projects list's `continuationToken` is "Pointer that shows how many projects already been fetched": that many are passed over | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/core/projects/list | `test_projects_skip_as_many_as_the_continuation_token_says_were_fetched` |
+| A storage key resolves to its subject's descriptor: `value` and `_links` (`self`, `storageKey`, `subject`); a user's storage key is its id, which its descriptor encodes | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/graph/descriptors/get (GetDescriptorById.json) | `test_a_storage_key_resolves_to_the_users_descriptor` |
+| User entitlements' `$filter`: `and`-joined `name eq '<text>'` (display name or mail contains the text), `userType eq 'member'\|'guest'`, `licenseId eq 'Account-…'`, `licenseStatus eq 'Disabled'`; `or`, parentheses, and a name match whose answer changes with letter case are refused by name; every user is answered in one page, so a `continuationToken` is refused by name | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/memberentitlementmanagement/user-entitlements/search-user-entitlements | `test_user_entitlements_filter_by_name_user_type_license_and_status`, `test_an_entitlement_filter_the_fake_cannot_answer_is_refused_by_name` |
+| `POST _apis/security/permissionevaluationbatch` and every other Security operation are refused by name: answering one needs a permission model of namespaces, tokens and access control entries, which no seed holds | documented | https://learn.microsoft.com/en-us/rest/api/azure/devops/security/permissions/has-permissions-batch | `test_a_permission_evaluation_batch_is_refused_by_name` |
 | `fields` beside `$expand` on a work item read is 400 `ConflictingParametersException` | observed | `tests/data/azure_devops/observed/fields_and_expand.http` | `test_fields_beside_expand_is_the_recorded_400` |
 | A method a route has not got is 405 `{"count":1,"value":{"Message":"The requested resource does not support http method '<M>'."}}` | observed | `tests/data/azure_devops/observed/wiql_get.http` | `test_a_method_a_route_has_not_got_is_the_recorded_405` |
 | A path no route answers, and an organization nobody holds, is a 404 HTML page "404 - Page not found" | observed | `tests/data/azure_devops/observed/unknown_route.http`, `tests/data/azure_devops/observed/organization_unknown.http` | `test_a_path_no_route_answers_is_the_recorded_404_page`, `test_an_organization_the_world_does_not_hold_is_the_recorded_404_page` |

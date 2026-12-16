@@ -12,7 +12,7 @@ recorded from the real service (`tests/data/azure_devops/`). `CLAIMS.md` cites t
 | `vssps.dev.azure.com` | `_apis/graph/users`, `_apis/graph/users/{descriptor}` |
 | `vsaex.dev.azure.com` | `_apis/userentitlements`, `_apis/userentitlements/{id}` |
 
-Every other operation of the six descriptions (181 of 205) is refused by name with a 501 (`surface.py`), as is every
+Every other operation of the seven descriptions (186 of 214) is refused by name with a 501 (`surface.py`), as is every
 documented parameter or body property a served operation does not act on, and every case no page or recording
 answers. `project` is optional where the reference says it is (a work item's read, update and delete, a batch, WIQL),
 and `team` on WIQL.

@@ -110,6 +110,11 @@ class GroupType(StrEnum):
     MULTI_SELECT = "multiSelect"
 
 
+ESTIMATION_TYPES = ("notUsed", "exponential", "fibonacci", "linear", "tShirt")
+"""`Team.issueEstimationType`: "Must be one of "notUsed", "exponential", "fibonacci", "linear", "tShirt"" (the
+schema)."""
+
+
 PRIORITY_LABELS = ("No priority", "Urgent", "High", "Medium", "Low")
 """`Issue.priority`: "0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low"; `Issue.priorityLabel`: "No
 priority, Urgent, High, Medium, or Low" (the schema)."""
@@ -120,6 +125,9 @@ class LinearOrganization(Model):
     id: str
     name: str
     url_key: str
+    team_owners: bool | None = Field(
+        default=None, description="Whether its plan has team owners; None: the world does not declare it"
+    )
     created_at: str
 
 
@@ -131,6 +139,7 @@ class LinearUser(Model):
     email: str
     active: bool = True
     admin: bool = False
+    owner: bool = Field(default=False, description="A workspace owner, the highest permission level")
     guest: bool = False
     app: bool = Field(default=False, description="An installed application rather than a person")
     title: str | None = Field(default=None, description="The job title")
@@ -146,6 +155,9 @@ class LinearTeam(Model):
     description: str | None = None
     triage_enabled: bool = False
     cycles_enabled: bool = False
+    issue_estimation_type: str | None = Field(
+        default=None, description="One of `ESTIMATION_TYPES`; None: nobody declared it, and it is refused by name"
+    )
     issue_count: int = Field(default=0, ge=0, description="The numbers handed out so far: the next issue's is one more")
     made_by_api: bool = Field(
         default=False,
@@ -208,7 +220,9 @@ class LinearMembership(Model):
     id: str
     team: str
     user: str
-    owner: bool = False
+    owner: bool | None = Field(
+        default=False, description="A team owner; None: Linear decides by the plan, which the world does not declare"
+    )
     created_at: str
     updated_at: str
 
@@ -409,6 +423,7 @@ class TeamCreateIn(Model):
     name: str
     key: str
     description: str | None = None
+    issueEstimationType: str | None = None
 
 
 class IssueLabelCreateIn(Model):

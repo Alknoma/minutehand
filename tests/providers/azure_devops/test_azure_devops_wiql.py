@@ -151,3 +151,23 @@ async def test_a_deleted_work_item_is_found_by_no_query(org: Org) -> None:
 )
 async def test_a_query_past_a_documented_limit_is_refused_by_name(org: Org, query: str, named: str) -> None:
     assert named in refused(await wiql(org, query), 501)["message"]
+
+
+async def test_the_adapters_queries_are_answered(org: Org) -> None:
+    """The clauses a tracker client writes: project, assignee by mail or none, states in and not in, type, priority,
+    tags, ordered by Changed Date then Id."""
+    query = ("SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project "
+             "AND [System.AssignedTo] = 'tomas@example.com' AND [System.State] NOT IN ('Closed', 'Removed') "
+             "AND [System.WorkItemType] = 'User Story' AND [Microsoft.VSTS.Common.Priority] = 1 "
+             "AND [System.Tags] CONTAINS 'docs' ORDER BY [System.ChangedDate] DESC, [System.Id] DESC")  # fmt: skip
+    assert ids(ok(await wiql(org, query, top=50))) == [org.seeded(NOTES)]
+    unassigned = ("SELECT [System.Id] FROM WorkItems WHERE [System.AssignedTo] = '' AND [System.State] IN "
+                  "('New', 'To Do') ORDER BY [System.ChangedDate] DESC, [System.Id] DESC")  # fmt: skip
+    assert ids(ok(await wiql(org, unassigned, project=None, top=50))) == sorted(
+        [org.seeded(KITS), org.seeded(WIKI)], reverse=True
+    )
+
+
+async def test_history_in_a_clause_is_refused_by_name(org: Org) -> None:
+    query = "SELECT [System.Id] FROM WorkItems WHERE [System.History] CONTAINS WORDS 'over'"
+    assert "System.History" in refused(await wiql(org, query), 501)["message"]

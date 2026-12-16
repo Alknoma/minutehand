@@ -71,8 +71,8 @@ async def test_a_field_linear_has_and_this_fake_does_not_serve_is_refused_by_nam
 async def test_an_argument_linear_has_and_this_fake_does_not_serve_is_refused_by_name(
     client: httpx.AsyncClient,
 ) -> None:
-    answered = await post(client, "{ issues(sort: []) { nodes { id } } }")
-    assert unserved(answered) == "the argument `sort` of `Query.issues`"
+    answered = await post(client, "{ users(sort: []) { nodes { id } } }")
+    assert unserved(answered) == "the argument `sort` of `Query.users`"
 
 
 async def test_a_field_linears_schema_does_not_have_is_its_validation_error(client: httpx.AsyncClient) -> None:
