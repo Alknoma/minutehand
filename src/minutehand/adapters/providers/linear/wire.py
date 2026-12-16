@@ -159,6 +159,7 @@ class LinearTeam(Model):
         default=None, description="One of `ESTIMATION_TYPES`; None: nobody declared it, and it is refused by name"
     )
     issue_count: int = Field(default=0, ge=0, description="The numbers handed out so far: the next issue's is one more")
+    parent: str | None = Field(default=None, description="The team directly above it; None: a top-level team")
     made_by_api: bool = Field(
         default=False,
         description="True for a team `teamCreate` made: Linear gives it initial labels and settings it does not "

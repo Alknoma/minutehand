@@ -137,6 +137,8 @@ class Filtering:
                 "key": lambda s: _as(s, wire.LinearTeam).key,
                 "name": lambda s: _as(s, wire.LinearTeam).name,
                 "description": lambda s: _as(s, wire.LinearTeam).description,
+                "parent": lambda s: _maybe(world.team, _as(s, wire.LinearTeam).parent),
+                "ancestors": lambda s: _above(world, _as(s, wire.LinearTeam)),
             }
         if type_name == "WorkflowStateFilter":
             return {
@@ -230,7 +232,9 @@ class Filtering:
         `every`; an empty list passes a filter made only of exclusions ("A filter made only of exclusions, such as
         id.nin, also matches an empty label list", `IssueLabelCollectionFilter.some` and `.every`)."""
         conditions = _object(given, kind)
-        each = "IssueLabelFilter"
+        each = _EACH[kind] if kind in _EACH else None
+        if each is None:
+            raise NotServed(f"filtering by a {kind}")
         direct = {k: v for k, v in conditions.items() if k not in ("some", "every", "and", "or")}
         for key in conditions:
             _input(kind, key)
@@ -399,6 +403,11 @@ def _maybe[Found: Subject](find: Callable[[str], Found | None], key: str | None)
     return None if key is None else find(key)
 
 
+def _above(world: LinearWorld, team: wire.LinearTeam) -> list[Subject]:
+    found: list[Subject] = [*world.ancestors(team)]
+    return found
+
+
 def _labels(world: LinearWorld, issue: wire.LinearIssue) -> list[Subject]:
     found = [world.label(i) for i in issue.labels]
     return [label for label in found if label is not None]
@@ -461,6 +470,10 @@ def _text(operator: str, got: str, operand: JsonValue, kind: str) -> bool:
             return wanted not in folded
         case _:
             raise NotServed(f"`{operator}` in a {kind}")
+
+
+_EACH = {"IssueLabelCollectionFilter": "IssueLabelFilter", "TeamCollectionFilter": "TeamFilter"}
+"""The filter each served collection filter reads its items with."""
 
 
 def _only_exclusions(conditions: dict[str, JsonValue]) -> bool:

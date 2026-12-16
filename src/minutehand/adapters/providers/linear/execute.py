@@ -684,6 +684,9 @@ class _Run:
             return team.name
         if name == "key":  # enum-lint: exempt a field of Linear's GraphQL schema
             return team.key
+        if name == "parent":
+            above = linear.team(team.parent) if team.parent is not None else None
+            return None if above is None else self.select(at.selections or [], "Team", lambda f: self.team(f, above))
         if name == "description":  # enum-lint: exempt a field of Linear's GraphQL schema
             return team.description
         if name == "organization":
@@ -767,6 +770,8 @@ class _Run:
             return label.description
         if name == "isGroup":
             return label.is_group
+        if name == "inheritedFrom":
+            return None
         if name == "groupType":
             return label.group_type.value if label.group_type is not None else None
         if name == "parent":
