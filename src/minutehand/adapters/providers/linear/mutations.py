@@ -100,12 +100,17 @@ class Mutations:
         return found
 
     def _labels(self, team: wire.LinearTeam, wanted: list[str]) -> list[str]:
-        """Labels "available to the issue's team" (`Mutation.issueAddLabel`): the workspace's and the team's own,
-        never a group ("Groups cannot be applied directly to issues", `IssueLabel.isGroup`)."""
+        """Labels "available to the issue's team" (`Mutation.issueAddLabel`): "Issues in a sub-team can use labels
+        scoped to the sub-team, its parent team, or the workspace" (https://linear.app/docs/sub-teams); never a group
+        ("Groups cannot be applied directly to issues", `IssueLabel.isGroup`). A label of a team further up is refused
+        by name: the page names the parent only."""
         found: list[str] = []
+        above = [t.id for t in self.linear.ancestors(team)]
         for label_id in wanted:
             label = self.linear.label(label_id)
-            if label is None or label.team not in (None, team.id):
+            if label is not None and label.team is not None and label.team in above[1:]:
+                raise wire.undocumented("a label of a team above the issue's team's parent")
+            if label is None or label.team not in (None, team.id, team.parent):
                 raise wire.undocumented("a label that is not available to the issue's team")
             if label.is_group:
                 raise wire.undocumented("a label group applied to an issue")

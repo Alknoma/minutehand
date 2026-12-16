@@ -186,6 +186,16 @@ class LinearWorld:
     def teams(self) -> list[wire.LinearTeam]:
         return _oldest([t for t in self._records(TEAMS) if isinstance(t, wire.LinearTeam)])
 
+    def ancestors(self, team: wire.LinearTeam) -> list[wire.LinearTeam]:
+        """The teams above `team`, nearest first: "the parent team and all teams above it in the hierarchy. The team
+        itself is excluded" (`TeamFilter.ancestors`, the schema)."""
+        found: list[wire.LinearTeam] = []
+        above = self.team(team.parent) if team.parent is not None else None
+        while above is not None and above not in found:
+            found.append(above)
+            above = self.team(above.parent) if above.parent is not None else None
+        return found
+
     def team_by_key(self, key: str) -> wire.LinearTeam | None:
         return next((t for t in self.teams() if t.key.upper() == key.upper()), None)
 
