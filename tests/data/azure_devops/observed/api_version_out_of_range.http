@@ -1,0 +1,23 @@
+HTTP/1.1 400 Bad Request
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 366
+Content-Type: application/json; charset=utf-8
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: 70ee30dd-554d-5437-a8f7-9ebffc1ce4d0
+ActivityId: 934654a7-e214-557b-b692-e6cb855395ac
+X-TFS-Session: 934654a7-e214-557b-b692-e6cb855395ac
+X-VSS-E2EID: 934654a7-e214-557b-b692-e6cb855395ac
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00242
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:30:50Z
+Date: Wed, 16 Dec 2026 10:30:50 GMT
+
+{"$id":"1","innerException":null,"message":"The requested REST API version of 9.9 is out of range for this server. The latest REST API version this server supports is 7.2.","typeName":"Microsoft.VisualStudio.Services.WebApi.VssVersionOutOfRangeException, Microsoft.VisualStudio.Services.WebApi","typeKey":"VssVersionOutOfRangeException","errorCode":0,"eventId":3000}

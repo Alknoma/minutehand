@@ -1,0 +1,23 @@
+HTTP/1.1 400 Bad Request
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Content-Length: 412
+Content-Type: application/json; charset=utf-8
+Expires: -1
+P3P: CP="CAO DSP COR ADMa DEV CONo TELo CUR PSA PSD TAI IVDo OUR SAMi BUS DEM NAV STA UNI COM INT PHY ONL FIN PUR LOC CNT"
+X-TFS-ProcessId: a877809c-1259-5298-869b-cbd82e5b0bb2
+ActivityId: 4ad0582a-2b57-56c7-8299-e478d4acabef
+X-TFS-Session: 4ad0582a-2b57-56c7-8299-e478d4acabef
+X-VSS-E2EID: 4ad0582a-2b57-56c7-8299-e478d4acabef
+X-VSS-SenderDeploymentId: 1ee6bf11-527e-5e4e-a08c-5dfbfecc6256
+X-FRAME-OPTIONS: SAMEORIGIN
+X-RateLimit-Cost: 0.00351
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Request-Context: appId=cid-v1:633f584e-21a1-52cb-a20a-5eddb70bbb33
+Access-Control-Expose-Headers: Request-Context
+X-Content-Type-Options: nosniff
+X-Cache: CONFIG_NOCACHE
+X-MSEdge-Ref: Ref A: 00000000000000000000000000000000 Ref B: EDGE00000000000 Ref C: 2026-12-16T10:31:18Z
+Date: Wed, 16 Dec 2026 10:31:18 GMT
+
+{"$id":"1","innerException":null,"message":"The requested version \"7.1\" of the resource is under preview. The -preview flag must be supplied in the api-version for such requests. For example: \"7.1-preview\"","typeName":"Microsoft.VisualStudio.Services.WebApi.VssInvalidPreviewVersionException, Microsoft.VisualStudio.Services.WebApi","typeKey":"VssInvalidPreviewVersionException","errorCode":0,"eventId":3000}

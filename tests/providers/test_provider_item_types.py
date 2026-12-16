@@ -18,6 +18,7 @@ ITEMS = {
     "microsoft": {ItemKind.CHAT_MESSAGE, ItemKind.EMAIL, ItemKind.DOCUMENT, ItemKind.CALENDAR_EVENT},
     "google_workspace": {ItemKind.EMAIL, ItemKind.CALENDAR_EVENT, ItemKind.DOCUMENT, ItemKind.COMMENT},
     "jira": {ItemKind.TICKET, ItemKind.COMMENT},
+    "azure_devops": {ItemKind.TICKET, ItemKind.COMMENT},
     "youtrack": {ItemKind.TICKET, ItemKind.COMMENT},
     "asana": {ItemKind.TICKET, ItemKind.COMMENT},
     "github": {ItemKind.TICKET, ItemKind.COMMENT},
