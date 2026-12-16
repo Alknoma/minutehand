@@ -50,7 +50,7 @@ def _jwt(claims: dict[str, str]) -> str:
 def test_a_token_request_in_json_is_read_by_its_refresh_token_code_and_client() -> None:
     def read(body: dict[str, str]) -> list[str]:
         return presented(authorization=None, path="/oauth/token", content_type="application/json",
-                         body=json.dumps(body).encode())  # fmt: skip
+                         body=json.dumps(body).encode(), bare_authorization=False)  # fmt: skip
 
     assert read({"grant_type": "refresh_token", "refresh_token": "r-1"}) == ["r-1"]
     assert read({"grant_type": "authorization_code", "code": "c-1", "client_id": "app", "client_secret": "s"}) == [
@@ -63,12 +63,27 @@ def test_a_token_request_in_json_is_read_by_its_refresh_token_code_and_client() 
 
 def test_a_form_presents_client_credentials_a_client_assertion_and_slacks_legacy_token() -> None:
     def read(form: str) -> list[str]:
-        return presented(authorization=None, path="/token", content_type=FORM, body=form.encode())
+        return presented(
+            authorization=None, path="/token", content_type=FORM, body=form.encode(), bare_authorization=False
+        )
 
     assert read("grant_type=client_credentials&client_id=app-1&client_secret=s-1") == ["app-1", "s-1"]
     assertion = _jwt({"iss": "app-2", "sub": "app-2", "aud": "https://login.microsoftonline.com/t/oauth2/v2.0/token"})
     assert read(f"grant_type=client_credentials&client_assertion={assertion}&client_assertion_type=jwt") == ["app-2"]
     assert read("token=xoxb-legacy&channel=C1") == ["xoxb-legacy"]
+
+
+def test_a_bare_authorization_value_is_a_credential_only_where_the_provider_takes_one() -> None:
+    """Linear takes a personal API key as the whole header, "Authorization: <API_KEY>"
+    (https://linear.app/developers/graphql); every other provider's bare header presents nothing."""
+
+    def read(authorization: str, bare: bool) -> list[str]:
+        return presented(authorization=authorization, path="/graphql", content_type="application/json", body=b"",
+                         bare_authorization=bare)  # fmt: skip
+
+    assert read("lin_api_k1", bare=True) == ["lin_api_k1"]
+    assert read("Bearer lin_api_k1", bare=True) == ["lin_api_k1"]
+    assert read("lin_api_k1", bare=False) == []
 
 
 @pytest.mark.parametrize(

@@ -20,6 +20,7 @@ ITEMS = {
     "jira": {ItemKind.TICKET, ItemKind.COMMENT},
     "youtrack": {ItemKind.TICKET, ItemKind.COMMENT},
     "asana": {ItemKind.TICKET, ItemKind.COMMENT},
+    "linear": {ItemKind.TICKET, ItemKind.COMMENT},
     "github": {ItemKind.TICKET, ItemKind.COMMENT},
     "notion": {ItemKind.DOCUMENT, ItemKind.COMMENT},
 }
