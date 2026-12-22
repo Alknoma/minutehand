@@ -13,6 +13,7 @@ from urllib.parse import quote
 import httpx
 import pytest
 
+from minutehand.adapters.providers.google_workspace.calendars import CalendarWorld
 from minutehand.adapters.providers.google_workspace.provider import GoogleWorkspaceProvider, build
 from minutehand.adapters.providers.google_workspace.seed import (
     SeededAttendee,
@@ -23,7 +24,7 @@ from minutehand.adapters.providers.google_workspace.seed import (
 )
 from minutehand.adapters.store.sqlite import SqliteStore
 from minutehand.application.run_clock import RunClock
-from minutehand.domain.scenario import Person, ProviderSeed, Scenario
+from minutehand.domain.scenario import Account, Person, ProviderSeed, Scenario, Silent
 from tests.providers.google_workspace.drive_world import AUTH, START, TOKEN, answer, client_for, issue
 
 HOLIDAYS = "en.taiwan#holiday@group.v.calendar.google.com"
@@ -426,3 +427,24 @@ async def test_changing_an_events_type_after_it_is_made_is_refused_by_name(api: 
         headers=AUTH,
     )
     assert changed.status_code == 501 and "eventType" in changed.text
+
+
+def test_a_team_whose_chat_has_another_apps_bot_seeds_a_calendar_for_each_human_and_none_for_the_bot(
+    tmp_path: Path,
+) -> None:
+    """A bot user (another app in the team's chat, `Account.BOT`, with no email) holds no Google account: seeding a
+    team that has one makes each human's primary calendar and passes over the bot, where it once refused the whole
+    seed for the bot having no email."""
+    store = SqliteStore(tmp_path / "world.db", "root", RunClock(START))
+    with_bot = scenario(seed()).model_copy(
+        update={
+            "people": [
+                *scenario(seed()).people,
+                Person(key="alerts", name="Alerts", account=Account.BOT, reply=Silent()),
+            ]
+        }
+    )
+    build().seed(with_bot, store)
+    calendars = CalendarWorld(store)
+    assert calendars.calendar("mara@example.com") is not None
+    assert calendars.calendar("dov@example.com") is not None

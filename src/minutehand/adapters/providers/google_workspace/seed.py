@@ -60,7 +60,7 @@ from minutehand.adapters.providers.google_workspace.state import (
     folder_file,
     grant,
 )
-from minutehand.domain.scenario import DocumentKind, Model, Person, Scenario, SeededDocument
+from minutehand.domain.scenario import Account, DocumentKind, Model, Person, Scenario, SeededDocument
 from minutehand.domain.world import Actor, Operation
 from minutehand.ports.store import Store
 
@@ -259,7 +259,8 @@ def seed(scenario: Scenario, world: Store) -> None:
     start = scenario.starts_at
     stamp = wire.rfc3339(start)
     people = {p.key: p for p in scenario.people}
-    users = {p.key: user_of(p) for p in scenario.people}
+    # a bot user is another app in the team's chat, not a person: it holds no Google account
+    users = {p.key: user_of(p) for p in scenario.people if p.account is not Account.BOT}
     sign_ins = [s for s in scenario.sign_ins if s.provider == MANIFEST.key]
     robots = [_robot(s.credential) for s in sign_ins if s.person is None]
 
@@ -333,6 +334,9 @@ def seed(scenario: Scenario, world: Store) -> None:
 
     calendars = CalendarWorld(world)
     for person in scenario.people:
+        if person.account is Account.BOT:
+            # another app's bot user in the team's chat: it holds no Google account, so it has no calendar
+            continue
         calendars.keep_calendar(
             CalendarRecord(
                 id=person.held_email(MANIFEST.key, "a Google account is its email address"),
@@ -417,7 +421,11 @@ def _check(own: WorkspaceSeed, scenario: Scenario) -> None:
         if key not in people:
             raise ValueError(f"time_zones names {key!r}, who is not a person in the scenario")
         _zone(name, f"{key}'s primary calendar")
-    addresses = {p.held_email(MANIFEST.key, "a Google account is its email address").lower() for p in people.values()}
+    addresses = {
+        p.held_email(MANIFEST.key, "a Google account is its email address").lower()
+        for p in people.values()
+        if p.account is not Account.BOT
+    }
     ids: set[str] = set()
     for declared in own.calendars:
         what = f"the seeded calendar {declared.id!r}"
