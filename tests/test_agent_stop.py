@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from minutehand import session
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.domain.agent import AgentUnderTest
 from minutehand.domain.people import InboundTarget
 from tests.ports import free_port
@@ -50,7 +51,9 @@ async def test_stopping_the_agent_stops_a_child_its_launcher_was_still_waiting_o
     script.write_text(LAUNCHER.format(port=port, ready=ready))
     url = f"http://127.0.0.1:{port}"
     agent = AgentUnderTest(
-        name="launched", sandbox=SANDBOX, inbound=[InboundTarget(provider="slack", url=f"{url}/slack/events")]
+        name="launched",
+        sandbox=SANDBOX,
+        inbound=[InboundTarget(provider="slack", url=f"{url}/slack/events", subscribes=MANIFEST.event_subscriptions)],
     )
     program = session._Program([sys.executable, str(script)], {}, agent, tmp_path / "agent.log")  # pyright: ignore[reportPrivateUsage]
 

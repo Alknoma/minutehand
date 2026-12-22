@@ -23,7 +23,7 @@ from pydantic import JsonValue, ValidationError
 
 from minutehand.adapters.agent.delivery import Door, Sent
 from minutehand.adapters.providers.microsoft import cards, tokens, wire
-from minutehand.adapters.providers.microsoft.connector import snapshot
+from minutehand.adapters.providers.microsoft.connector import agent_snapshot, snapshot
 from minutehand.adapters.providers.microsoft.graph_teams import message_resource
 from minutehand.adapters.providers.microsoft.manifest import MANIFEST
 from minutehand.adapters.providers.microsoft.state import (
@@ -610,5 +610,5 @@ class People:
                 operation=Operation.UPDATE,
                 actor=Actor.AGENT,
                 parent=conversation.id,
-                after=snapshot(self.world, conversation, redrawn, None),
+                after=agent_snapshot(self.world, conversation, redrawn, None, answering=user.user.id),
             )

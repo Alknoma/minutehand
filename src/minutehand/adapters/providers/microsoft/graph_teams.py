@@ -34,7 +34,7 @@ from minutehand.adapters.providers.microsoft.common import (
     not_found,
     query,
 )
-from minutehand.adapters.providers.microsoft.connector import snapshot
+from minutehand.adapters.providers.microsoft.connector import agent_snapshot
 from minutehand.adapters.providers.microsoft.state import (
     GRAPH,
     SERVICE_URL,
@@ -821,7 +821,7 @@ class TeamsGraph:
             operation=Operation.CREATE,
             actor=Actor.AGENT,
             parent=conversation.id,
-            after=snapshot(self._world, conversation, activity, user.user.id),
+            after=agent_snapshot(self._world, conversation, activity, user.user.id),
         )
         await notify(
             self._world,

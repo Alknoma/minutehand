@@ -13,6 +13,7 @@ import httpx
 import pytest
 
 from minutehand.adapters.control.wire import Claims, CreateWorld, FurtherSeed
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.adapters.proxy.registry import Registry
 from minutehand.adapters.store.sqlite import SqliteStore
 from minutehand.application.run_clock import RunClock
@@ -469,7 +470,15 @@ def test_a_press_goes_to_the_worlds_interactivity_url_when_it_declares_one(serve
 
     with event_receiver() as events, event_receiver() as interactions:
         opened = spec("xoxb-interactive")
-        targets = [Inbound(provider="slack", url=events.url, interactivity_url=interactions.url, secret="s")]
+        targets = [
+            Inbound(
+                provider="slack",
+                url=events.url,
+                interactivity_url=interactions.url,
+                secret="s",
+                subscribes=MANIFEST.event_subscriptions,
+            )
+        ]
         world = OpenWorld(served.client, served.client.create_world(opened.model_copy(update={"inbound": targets})))
         try:
             blocks = [{"type": "actions", "elements": [{"type": "button", "action_id": "go", "value": "1",

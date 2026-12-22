@@ -4,7 +4,9 @@ A person writes back to something the agent sent (`deliver`), writes to the agen
 what the scenario has them do at a set moment (`happen`): post in a channel or a DM, @-mention the agent, share a
 file, edit or delete what they wrote, react, join a channel, open the agent's Home tab, run a slash command. Each is
 recorded as actor PERSON. Every event goes to the agent only where Slack would send it: a conversation the agent's
-bot is in, or the bot's own DM and Home tab.
+bot is in, or the bot's own DM and Home tab, and only when the agent's app subscribes to it (`subscribed`). A person
+answering the agent outside a DM names it, as `deliver` writes it, since an app reads only what mentions it there
+unless it subscribes to every message.
 
 The world stamps from the run's clock: a message's `ts` and the callback's `event_time` are simulated.
 `X-Slack-Request-Timestamp` is not world time. It is the moment the request is sent, read from the agent's own clock
@@ -72,6 +74,13 @@ def sign(secret: str, timestamp: str, body: bytes) -> str:
 def refuse_foreign(target: InboundTarget) -> None:
     if target.provider != MANIFEST.key:
         raise ValueError(f"a {target.provider} target is not Slack's to deliver to")
+
+
+def subscribed(target: InboundTarget, event: wire.Event) -> bool:
+    """Whether the agent's app is sent `event`: Slack sends an app only the event types its manifest subscribes to
+    (https://docs.slack.dev/apis/events-api, "Subscribing to event types"), by the names `wire.subscription` gives.
+    A target that declares none is refused before a run or a world starts (`refusals.refuse_unsubscribed`)."""
+    return _any_subscribed(target, [wire.subscription(event)])
 
 
 async def post_signed(
@@ -163,7 +172,10 @@ async def push_event(
 ) -> None:
     """An Events API callback, sent again on failure as Slack sends it, until the agent acknowledges it: a signed
     request to the target's URL, or, for a target in Socket Mode, an envelope on the connection the agent holds open
-    (`socket_mode`). Each send is recorded (`sent`)."""
+    (`socket_mode`). Each send is recorded (`sent`). An event whose subscription the app does not declare
+    (`subscribed`) is not sent at all, as Slack sends an app only the event types it subscribes to."""
+    if not subscribed(target, callback.event):
+        return
     if target.delivery is Delivery.SOCKET_MODE:
         await socket_mode.hub(slack.store).push(callback, record=lambda **said: sent(slack, callback, **said))
         return
@@ -297,7 +309,75 @@ async def deliver(reply: PersonReply, target: InboundTarget, world: Store, clock
     thread_ts = (
         asked.thread_ts if asked.thread_ts is not None or channel.is_im or asked.ephemeral_to is not None else asked.ts
     )
-    await _post(slack, channel, author, reply.text, thread_ts, [], False, target, clock, secret)
+    # Outside a DM an app is sent only what mentions it (`app_mention`) unless it subscribes to every message there,
+    # so a person answering it there names it, as they would to be read at all; in a DM they just write.
+    names = not channel.is_im
+    text = f"<@{slack.bot}> {reply.text}" if names else reply.text
+    await _post(slack, channel, author, text, thread_ts, [], names, target, clock, secret)
+
+
+def answer_heard(item: str, target: InboundTarget, world: Store) -> bool:
+    """Whether a written answer to the message `item`, delivered now (`deliver`), sends the agent anything: in a DM
+    a `message` under `message.im`; anywhere else a `message` and, since it names the agent, an `app_mention`. A
+    message that is gone is heard: delivering the answer says what is wrong."""
+    found = SlackWorld(world).located(item)
+    if found is None:
+        return True
+    slack = where(world, found[0])
+    channel = slack.channel(found[0])
+    if channel is None:
+        return True
+    names = [wire.message_subscription(channel)] + ([] if channel.is_im else ["app_mention"])
+    return _heard_in(slack, channel.id, target, names)
+
+
+def happening_heard(happening: MessagingHappening, target: InboundTarget, world: Store) -> bool:
+    """Whether `happening`, done now (`happen`), sends the agent anything: the events it would push, each only where
+    the agent's bot is and only when the app subscribes to it. A slash command is an interaction, sent whatever the
+    subscriptions; a happening that cannot be done is heard, since doing it says what is wrong."""
+    if isinstance(happening, PersonCommands):
+        return True
+    try:
+        slack = _acts_in(world, happening)
+        author = state.user_id(happening.person, slack.team.id)
+        if isinstance(happening, PersonPosts):
+            channel = conversation(slack, happening.channel, author)
+            names = [wire.message_subscription(channel)]
+            if happening.mentions_agent and not channel.is_im:
+                names.append("app_mention")
+            return _heard_in(slack, channel.id, target, names)
+        if isinstance(happening, PersonEdits | PersonDeletes):
+            channel, _ = _posted(slack, happening.post)
+            return _heard_in(slack, channel.id, target, [wire.message_subscription(channel)])
+        if isinstance(happening, PersonReacts):
+            if happening.post is not None:
+                channel, _ = _posted(slack, happening.post)
+            else:
+                channel = conversation(slack, happening.channel, author)
+            return _heard_in(slack, channel.id, target, ["reaction_added"])
+        if isinstance(happening, PersonJoins):
+            cid = state.named_channel_id(happening.channel, slack.team.id)
+            return _heard_in(slack, cid, target, ["member_joined_channel"])
+        if isinstance(happening, PersonAddsAgent):
+            return _any_subscribed(target, ["member_joined_channel"])
+        assert isinstance(happening, PersonOpensAgent)
+        return _any_subscribed(target, ["app_home_opened"])
+    except LookupError:
+        return True
+
+
+def _heard_in(slack: SlackWorld, channel: str, target: InboundTarget, names: list[str]) -> bool:
+    """Whether an event under one of `names` from `channel` reaches the agent: its bot is there, and its app
+    subscribes to one of them."""
+    return slack.is_member(channel, slack.bot) and _any_subscribed(target, names)
+
+
+def _any_subscribed(target: InboundTarget, names: list[str]) -> bool:
+    if target.subscribes is None:
+        raise ValueError(
+            "the Slack inbound target declares no `subscribes`: Slack sends an app only what it subscribes to"
+        )
+    return any(name in target.subscribes for name in names)
 
 
 async def say(message: PersonMessage, target: InboundTarget, world: Store, clock: Clock, *, secret: str) -> None:

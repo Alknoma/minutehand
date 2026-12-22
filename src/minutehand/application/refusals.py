@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
+from minutehand.domain.people import InboundTarget
 from minutehand.domain.provider import DocumentChange, Manifest, TicketField
 from minutehand.domain.scenario import DocumentHappening, ProviderKey, Scenario, Seed
 
@@ -55,4 +56,33 @@ def refuse_unheld(scenario: Scenario | Seed, manifests: Mapping[ProviderKey, Man
             raise RunRefused(
                 f"the seeded ticket {ticket.title!r} sets {', '.join(unheld)}, which {ticket.provider} tickets "
                 "cannot hold"
+            )
+
+
+def refuse_unsubscribed(inbound: Sequence[InboundTarget], manifests: Mapping[ProviderKey, Manifest]) -> None:
+    """An inbound target on a provider whose service sends an app only the events it subscribes to (Slack) must
+    declare them (`InboundTarget.subscribes`), each one the provider sends; one on a provider that sends every event
+    declares none. Either way the run would otherwise push what the agent's real app is never sent, or keep from it
+    what it is, in silence. A provider not installed is refused elsewhere, by name."""
+    for target in inbound:
+        if target.provider not in manifests:
+            continue
+        known = manifests[target.provider].event_subscriptions
+        if not known:
+            if target.subscribes is not None:
+                raise RunRefused(
+                    f"the inbound target on {target.provider} declares `subscribes`, and {target.provider} sends "
+                    "every event to an app: give it none"
+                )
+            continue
+        if target.subscribes is None:
+            raise RunRefused(
+                f"the inbound target on {target.provider} declares no `subscribes`: {target.provider} sends an app "
+                f"only the events it subscribes to, so list them as the app's manifest does (of {', '.join(known)})"
+            )
+        unknown = [name for name in target.subscribes if name not in known]
+        if unknown:
+            raise RunRefused(
+                f"the inbound target on {target.provider} subscribes to {', '.join(unknown)}, which this "
+                f"{target.provider} does not send; it sends {', '.join(known)}"
             )

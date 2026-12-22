@@ -8,7 +8,14 @@ from dataclasses import dataclass
 import httpx
 import pytest
 
-from minutehand.adapters.providers.microsoft.state import ConversationRecord, UserRecord
+from minutehand.adapters.providers.microsoft import wire
+from minutehand.adapters.providers.microsoft.state import (
+    SERVICE_URL,
+    ConversationRecord,
+    UserRecord,
+    graph_time,
+    message_ref,
+)
 from minutehand.domain.world import Actor, MessageSnapshot, Operation
 from tests.providers.microsoft.tenant import CONNECTOR, Intercepted, Tenant, bearer, token
 
@@ -64,6 +71,51 @@ async def test_a_reply_in_a_channel_is_threaded_under_its_root(connector: Bot) -
         assert answered.status_code == 201
         found = connector.tenant.world.message(answered.json()["id"])
         assert found is not None and found[1].replyToId == root_id
+
+
+def _addressed(connector: Bot, activity: str) -> list[str]:
+    events = connector.tenant.store.events()
+    [created] = [e for e in events if e.entity == message_ref(activity) and e.operation is Operation.CREATE]
+    assert isinstance(created.after, MessageSnapshot)
+    return sorted(created.after.recipient_emails)
+
+
+async def test_an_agents_channel_message_is_addressed_only_to_whom_it_mentions_or_answers(connector: Bot) -> None:
+    """Everyone is in General. A bot's post there that @-mentions nobody asks nobody; one whose `mention` entity
+    names Sofia asks her; its reply under Dania's root post answers Dania alone. The downstream case on Slack, where
+    one person's question was answered and every member of the channel answered back, holds the same on Teams."""
+    world = connector.tenant.world
+    sofia, dania = world.person("sofia"), world.person("dania")
+    assert sofia is not None and dania is not None
+    general = connector.general
+    url = f"{CONNECTOR}v3/conversations/{general}/activities"
+
+    async def post(at: str, body: dict[str, object]) -> str:
+        answered = await connector.http.post(at, json={"type": "message", **body}, headers=connector.auth)
+        assert answered.status_code == 201, answered.text
+        return str(answered.json()["id"])
+
+    plain = await post(url, {"text": "Weekly status is up"})
+    assert _addressed(connector, plain) == []
+    mention = {"type": "mention", "text": "<at>Sofia</at>", "mentioned": {"id": sofia.mri, "name": "Sofia"}}
+    named = await post(url, {"text": "<at>Sofia</at> please review", "entities": [mention]})
+    assert _addressed(connector, named) == ["sofia@example.com"]
+
+    root = wire.Activity(
+        type=wire.ActivityType.MESSAGE,
+        id=world.next_activity_id(connector.tenant.clock),
+        timestamp=graph_time(connector.tenant.clock.now()),
+        serviceUrl=SERVICE_URL,
+        sender=wire.ChannelAccount(id=dania.mri, name=dania.user.displayName, aadObjectId=dania.user.id),
+        conversation=wire.ConversationAccount(id=general, conversationType=wire.ConversationType.CHANNEL),
+        recipient=wire.ChannelAccount(id=general),
+        text="What do you need from me?",
+    )
+    world.write(message_ref(root.id), root, operation=Operation.CREATE, actor=Actor.PERSON, parent=general)
+    answer = await post(f"{url}/{root.id}", {"text": "The sign-off, by Friday"})
+    assert _addressed(connector, answer) == ["dania@example.com"]
+    # Mutation: `agent_snapshot` addressing every member (`snapshot`, as before) fails the first assertion; dropping
+    # the root author from `addressed` leaves the thread answer addressed to nobody.
 
 
 async def test_update_and_delete_change_only_the_bots_own_activity(connector: Bot) -> None:

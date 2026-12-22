@@ -28,8 +28,9 @@ from minutehand.domain.transitions import (
     message_offers,
     transition_change,
 )
-from minutehand.domain.world import Actor, EntityKind, EntityRef, MessageSnapshot
+from minutehand.domain.world import Actor, ControlKind, EntityKind, EntityRef, MessageSnapshot
 from minutehand.ports.clock import Clock
+from minutehand.ports.provider import PushesSubscribed
 from minutehand.ports.store import Store
 
 
@@ -128,12 +129,19 @@ class PushedConversations:
         return moved.model_copy(update={"seq": recorded.seq})
 
     def heard_of(self, item: EntityRef, who: Person | None, world: Store, clock: Clock) -> bool:
-        """An answer pushed always is, to an agent with an inbound target here; one the service lands (an email back,
-        a meeting request's answer) when the service tells the agent of it (`LandsAnswers.heard`)."""
+        """An answer pushed is, to an agent with an inbound target here, when the service sends it: always, unless the
+        service sends an app only what it subscribes to (`PushesSubscribed`) and a written answer is all the message
+        allows (a control used is an interaction, sent whatever the subscriptions); one the service lands (an email
+        back, a meeting request's answer) when the service tells the agent of it (`LandsAnswers.heard`)."""
         asked = self._asked(item, world)
         lands = self._service if isinstance(self._service, LandsAnswers) else None
         if asked is None or who is None or lands is None:
-            return self._target is not None
+            if self._target is None:
+                return False
+            subscribed = self._service if isinstance(self._service, PushesSubscribed) else None
+            if subscribed is not None and asked is not None and not _pressable(asked):
+                return subscribed.hears_answer(item, self._target, world)
+            return True
         probe = answered(item, asked, AUTOMATIC_REPLY, who.key, f'{{"{TEXT}": ""}}', clock.now())
         if asked.actions:
             first = asked.actions[0]
@@ -147,3 +155,8 @@ class PushedConversations:
             raise ValueError(f"{item.provider} {item.kind.value} {item.external_id} is no {self._key} message")
         found = next((e.after for e in reversed(world.events()) if e.entity == item and e.after is not None), None)
         return found if isinstance(found, MessageSnapshot) else None
+
+
+def _pressable(asked: MessageSnapshot) -> bool:
+    """Whether the message carries a control a person can answer with: a link is none."""
+    return any(a.control is not ControlKind.LINK for a in asked.actions)

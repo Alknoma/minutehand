@@ -20,6 +20,7 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Literal, TypeVar
 from urllib.parse import parse_qsl, urlencode
@@ -1161,6 +1162,56 @@ def visible_text(text: str, blocks: list[JsonValue] | None) -> str:
     return "\n".join(found)
 
 
+_USER_MENTION = re.compile(r"<@([UW][A-Z0-9]+)(?:\|[^>]*)?>")
+_SPECIAL_MENTION = re.compile(r"<!(here|channel|everyone)(?:\|[^>]*)?>")
+
+
+class Mentions(Model):
+    """Who a message names, as Slack's message formatting marks it: each member written `<@U…>` (in `text`, or a
+    rich text block's `user` element), and whether it names everyone in the conversation (`<!here>`,
+    `<!channel>`, `<!everyone>`, or a rich text `broadcast` element)
+    (https://docs.slack.dev/messaging/formatting-message-text, "Mentioning users", "Special mentions";
+    https://docs.slack.dev/reference/block-kit/blocks/rich-text-block, its `user` and `broadcast` elements)."""
+
+    users: list[str] = []
+    everyone: bool = False
+
+
+def mentions(text: str, blocks: list[JsonValue] | None) -> Mentions:
+    """Every member `text` and `blocks` name, in the order named, and whether they name everyone."""
+    users: list[str] = []
+    everyone = False
+
+    def read(said: str) -> None:
+        nonlocal everyone
+        users.extend(m.group(1) for m in _USER_MENTION.finditer(said))
+        everyone = everyone or _SPECIAL_MENTION.search(said) is not None
+
+    def walk(node: JsonValue) -> None:
+        nonlocal everyone
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+            return
+        if not isinstance(node, dict):
+            return
+        typed = "type" in node
+        named = node["user_id"] if "user_id" in node else None
+        if typed and node["type"] == "user" and isinstance(named, str):
+            users.append(named)
+        elif typed and node["type"] == "broadcast":
+            everyone = True
+        for key, value in node.items():
+            if key == "text" and isinstance(value, str):
+                read(value)
+            else:
+                walk(value)
+
+    read(text)
+    walk(blocks or [])
+    return Mentions(users=list(dict.fromkeys(users)), everyone=everyone)
+
+
 # --------------------------------------------------------------------------- responses
 
 
@@ -1620,6 +1671,29 @@ Event = (
     | FileDeletedEvent
     | AppHomeOpenedEvent
 )
+
+
+_MESSAGE_SUBSCRIPTION: dict[str, str] = {
+    "channel": "message.channels",
+    "group": "message.groups",
+    "im": "message.im",
+    "mpim": "message.mpim",
+}
+
+
+def message_subscription(channel: SlackChannel) -> str:
+    """The subscription a message event in `channel` is sent under."""
+    return _MESSAGE_SUBSCRIPTION[event_channel_type(channel)]
+
+
+def subscription(event: Event) -> str:
+    """The bot event subscription `event` is sent under (`MANIFEST.event_subscriptions`): a message event's by the
+    kind of conversation it is in, as `message.channels`, `message.groups`, `message.im` or `message.mpim`
+    (https://docs.slack.dev/reference/events/message), its `message_changed` and `message_deleted` subtypes with it;
+    any other event's by its own `type`."""
+    if isinstance(event, MessageEvent | MessageChangedEvent | MessageDeletedEvent):
+        return _MESSAGE_SUBSCRIPTION[event.channel_type]
+    return event.type
 
 
 class Authorization(Model):

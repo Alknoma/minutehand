@@ -35,7 +35,13 @@ a channel or a thread, `app_mention`, `message_changed`, `message_deleted`, `rea
 `member_joined_channel` (a person joining, the bot being added), `app_home_opened`, slash commands, `block_actions`
 and `view_submission`. What the agent's own calls cause is pushed after the call is answered (`pushing.py`,
 `ListensForAgent`): `channel_created`, `member_joined_channel`, `member_left_channel`, `channel_rename`,
-`channel_archive`, `reaction_removed`, `file_shared`, `file_deleted`. `credential` (`MintsInboundCredentials`) signs a request a test builds itself:
+`channel_archive`, `reaction_removed`, `file_shared`, `file_deleted`. Each event is sent only when the agent file's
+Slack target subscribes to it (`subscribes`, the app manifest's bot events: `message.channels`, `message.groups`,
+`message.im`, `message.mpim` for messages by conversation, any other by its type; `PushesSubscribed` tells the run
+whether a person's act is sent at all, so one that is not wakes nothing). A person answering the agent outside a DM
+names it (`<@bot> …`), so the answer is an `app_mention` too. An agent's message in a channel is addressed to the
+members it names, the root author of the thread it answers and whoever's command or control it answers
+(`SlackWorld.addressed_emails`); only they are asked. `credential` (`MintsInboundCredentials`) signs a request a test builds itself:
 `X-Slack-Request-Timestamp` and `X-Slack-Signature` for a given body and timestamp.
 
 Socket Mode (`ServesSockets`, `socket_mode.py`): an agent whose Slack target says `delivery: socket_mode` names no

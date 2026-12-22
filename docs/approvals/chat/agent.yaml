@@ -13,6 +13,7 @@ inbound:
   - provider: slack
     url: "http://127.0.0.1:8720/slack/events"
     interactivity_url: "http://127.0.0.1:8720/slack/interactive"
+    subscribes: [app_mention, message.im]
 
 outbound:
   - host: api.mail.example             # reminders and the requester's news: answered here, read as messages

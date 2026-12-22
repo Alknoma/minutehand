@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from minutehand.adapters.control.wire import Claims, CreateWorld, Inbound
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.application.people import TRANSITION_PROMPT_VERSION
 from minutehand.application.replier import PERSON_PROMPT_VERSION
 from minutehand.domain.conversation import Wrote
@@ -66,7 +67,7 @@ def spec(token: str, receiver: str, *people: dict[str, object]) -> CreateWorld:
     return CreateWorld(
         seed=Seed.model_validate({"starts_at": "2026-09-01T09:00:00Z", "people": [owen, *people]}),
         claims=Claims(tokens=[token]),
-        inbound=[Inbound(provider="slack", url=receiver, secret=SECRET)],
+        inbound=[Inbound(provider="slack", url=receiver, secret=SECRET, subscribes=MANIFEST.event_subscriptions)],
         scripted_people=True,
     )
 
@@ -95,7 +96,7 @@ def test_a_person_a_model_writes_for_answers_only_once_advance_passes_their_mome
                 and call.model == "people-fake"
                 and call.prompt_version == PERSON_PROMPT_VERSION
             )
-            assert checked.wrote is Wrote.FACT_CHECK and checked.prompt_version == "person-fact-check/1"
+            assert checked.wrote is Wrote.FACT_CHECK and checked.prompt_version == "person-fact-check/2"
             assert call.input_tokens and call.output_tokens and not call.replayed
         finally:
             written.client.close_world(world.world_id)

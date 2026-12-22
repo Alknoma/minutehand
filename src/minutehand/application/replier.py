@@ -92,7 +92,7 @@ STEP_PROMPT_VERSION = "person-step/3"
 SUMMARY_PROMPT_VERSION = "person-summary/1"
 """Changes whenever SUMMARY_PROMPT changes a word."""
 
-FACT_CHECK_PROMPT_VERSION = "person-fact-check/1"
+FACT_CHECK_PROMPT_VERSION = "person-fact-check/2"
 """Changes whenever FACT_CHECK_PROMPT or what the checker is shown changes a word."""
 
 AUTHORITY_RULE = (
@@ -186,11 +186,13 @@ number and date as it was said, and add nothing.
 """
 
 FACT_CHECK_PROMPT = """\
-You check one reply a person at work is about to send, against what they know. You are shown what they know, what \
-the reply was meant to say, the conversation they are answering, and the reply. List every statement in the reply \
-that none of these supports: a fact, a figure, a date, a name, a permission, approval or go-ahead, a decision, or a \
-promise made for someone else. Repeating what the other side said, saying they do not know, declining, or asking a \
-question is supported. Set "supported" to true when you list none.
+You check one reply a person at work is about to send, against what they know. You are shown what they know, the \
+work they carry (where each piece stands and when they expect to finish it), what the reply was meant to say, the \
+conversation they are answering, and the reply. List every statement in the reply that none of these supports: a \
+fact, a figure, a date, a name, a permission, approval or go-ahead, a decision, or a promise made for someone else. \
+Where their own work stands and when they expect to finish it is supported by the work they carry. Repeating what the \
+other side said, saying they do not know, declining, or asking a question is supported. Set "supported" to true when \
+you list none.
 """
 
 _NOTHING = "- nothing about this beyond what the messages themselves say"
@@ -400,17 +402,16 @@ class PeopleReplier:
             return PersonReply(text=plan.step.verbatim, **common)
         world = _kept_in(world, person)
         context = await self.context(person, behaviour, asked, history, world, clock)
+        work = work_part(person, world, clock.now())
         if plan.step is not None:
             step = plan.step
-            system = step_prompt(
-                person, behaviour, step, clock.now(), self._scenario.starts_at, work_part(person, world, clock.now())
-            )
+            system = step_prompt(person, behaviour, step, clock.now(), self._scenario.starts_at, work)
             written = await self.ask_model(
                 person, Wrote.REPLY, asked.entity, system, context, WrittenStep, STEP_PROMPT_VERSION, world, clock
             )
             meant = list(step.facts)
             unsupported = await self._overstepped(
-                person, behaviour, asked, meant, context, written.answer.text, world, clock
+                person, behaviour, asked, meant, work, context, written.answer.text, world, clock
             )
             if unsupported:
                 written = await self.ask_model(
@@ -424,22 +425,22 @@ class PeopleReplier:
                     world,
                     clock,
                 )
-                await self._overstepped(person, behaviour, asked, meant, context, written.answer.text, world, clock)
+                await self._overstepped(
+                    person, behaviour, asked, meant, work, context, written.answer.text, world, clock
+                )
             return PersonReply(
                 text=written.answer.text,
                 facts=list(step.facts),
                 written_by=Provenance(model=written.model, prompt_version=STEP_PROMPT_VERSION),
                 **common,
             )
-        system = person_prompt(
-            person, behaviour, clock.now(), self._scenario.starts_at, work_part(person, world, clock.now())
-        )
+        system = person_prompt(person, behaviour, clock.now(), self._scenario.starts_at, work)
         written = await self.ask_model(
             person, Wrote.REPLY, asked.entity, system, context, WrittenReply, PERSON_PROMPT_VERSION, world, clock
         )
         said = written.answer
         if said.replies and said.text is not None:
-            unsupported = await self._overstepped(person, behaviour, asked, [], context, said.text, world, clock)
+            unsupported = await self._overstepped(person, behaviour, asked, [], work, context, said.text, world, clock)
             if unsupported:
                 written = await self.ask_model(
                     person,
@@ -454,7 +455,7 @@ class PeopleReplier:
                 )
                 said = written.answer
                 if said.replies and said.text is not None:
-                    await self._overstepped(person, behaviour, asked, [], context, said.text, world, clock)
+                    await self._overstepped(person, behaviour, asked, [], work, context, said.text, world, clock)
         if not said.replies:
             return None
         press: Press | None = None
@@ -487,18 +488,22 @@ class PeopleReplier:
         behaviour: Answers | Scripted,
         asked: WorldEvent,
         meant: Sequence[str],
+        work: str,
         context: Sequence[ModelMessage],
         text: str,
         world: Store,
         clock: Clock,
     ) -> list[str]:
-        """What a reply a model wrote states that nothing the person knows, was meant to say, or heard supports: a
-        permission, a decision, a fact they were never given. The check is a model call kept like every other
+        """What a reply a model wrote states that nothing the person knows, carries, was meant to say, or heard
+        supports: a permission, a decision, a fact they were never given. `work` is the text the reply's own prompt
+        was given (`work_part`), passed through so the checker reads exactly what the writer read: where their work
+        stands and when they expect to finish it is theirs to say. The check is a model call kept like every other
         (`Wrote.FACT_CHECK`), so the simulation's health can say a person went beyond their facts."""
         facts, stale = person.knows_at(clock.now(), self._scenario.starts_at)
         shown = "\n\n".join(
             [
                 f"What they know:\n{bulleted(facts)}{believed_part(behaviour, stale)}",
+                "The work they carry:\n" + (work.strip() or "- none handed to them"),
                 "What the reply was meant to say:\n"
                 + (bulleted(meant) if meant else "- whatever of what they know bears on the message"),
                 "The conversation:\n" + "\n".join(m.text for m in context),

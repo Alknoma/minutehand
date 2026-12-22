@@ -8,13 +8,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from minutehand.adapters.providers.slack import state
+from minutehand.adapters.providers.slack import seed, state
 from minutehand.adapters.providers.slack.provider import build
 from minutehand.adapters.providers.slack.state import BOT_USER_ID
 from minutehand.domain.errors import NotServed
 from minutehand.domain.scenario import SignIn
+from minutehand.domain.transitions import conversations
 from minutehand.domain.world import Actor, EntityKind, MessageSnapshot, Operation
-from minutehand.ports.provider import Provider, PushesEvents
+from minutehand.ports.provider import Provider, PushesEvents, PushesSubscribed
 from tests.providers.slack.slack_workspace import (
     GENERAL,
     START,
@@ -33,7 +34,8 @@ def test_the_provider_is_a_provider_that_pushes_events() -> None:
     provider = build()
     as_provider: Provider = provider
     as_pusher: PushesEvents = provider
-    assert as_provider.manifest.key == "slack" and as_pusher is provider
+    as_subscribed: PushesSubscribed = provider
+    assert as_provider.manifest.key == "slack" and as_pusher is provider and as_subscribed is provider
 
 
 async def test_a_posted_message_reads_back_in_history(client: httpx.AsyncClient) -> None:
@@ -86,13 +88,56 @@ async def test_a_dm_records_the_recipient_email_on_its_snapshot(
     assert stored is not None and stored.parent == workspace.dm("tomas")
 
 
-async def test_a_channel_message_is_addressed_to_every_human_in_it(
-    workspace: Workspace, client: httpx.AsyncClient
-) -> None:
-    await body(client, "chat.postMessage", channel=GENERAL, text="all hands")
+def _addressed(workspace: Workspace) -> list[str]:
     after = workspace.store.events()[-1].after
     assert isinstance(after, MessageSnapshot)
-    assert sorted(after.recipient_emails) == ["iris@example.com", "noor@example.com", "tomas@example.com"]
+    return sorted(after.recipient_emails)
+
+
+async def test_a_channel_message_is_addressed_only_to_the_members_it_names(
+    workspace: Workspace, client: httpx.AsyncClient
+) -> None:
+    """A member who can read a channel is spoken to only when the message names them: nobody, one `<@U…>`, or
+    everyone for `<!here>`; a rich text block's `user` element names its member as `<@U…>` in text does."""
+    await body(client, "chat.postMessage", channel=GENERAL, text="checklist is up")
+    assert _addressed(workspace) == []
+    await body(client, "chat.postMessage", channel=GENERAL, text=f"<@{state.user_id('tomas')}> can you sign?")
+    assert _addressed(workspace) == ["tomas@example.com"]
+    await body(client, "chat.postMessage", channel=GENERAL, text="<!here> all hands at noon")
+    assert _addressed(workspace) == ["iris@example.com", "noor@example.com", "tomas@example.com"]
+    named = [{"type": "user", "user_id": state.user_id("noor")}, {"type": "text", "text": " can you sign?"}]
+    blocks = [{"type": "rich_text", "elements": [{"type": "rich_text_section", "elements": named}]}]
+    await body(client, "chat.postMessage", channel=GENERAL, text="can you sign?", blocks=blocks)
+    assert _addressed(workspace) == ["noor@example.com"]
+    # Mutation: `_snapshot_in` addressing `human_emails` (every member, as before) fails the first assertion.
+
+
+async def test_the_agents_thread_answer_to_one_person_is_addressed_to_them_alone(
+    workspace: Workspace, client: httpx.AsyncClient
+) -> None:
+    """The downstream case: Iris asked the agent in a channel of three, the agent answered in her thread, and the
+    record had the answer addressed to all three, so Tomas and Noor each answered a question that was Iris's. The
+    answer speaks to the thread's root author; members who can merely read the channel owe it nothing."""
+    iris = state.user_id("iris")
+    root = seed.write_post(
+        workspace.slack,
+        GENERAL,
+        iris,
+        f"<@{BOT_USER_ID}> what do you need from me?",
+        None,
+        [],
+        at=int(START.timestamp()),
+        actor=Actor.PERSON,
+    )
+    await body(client, "chat.postMessage", channel=GENERAL, text="the sign-off, by Friday", thread_ts=root)
+
+    assert _addressed(workspace) == ["iris@example.com"]
+    events = workspace.store.events()
+    owed = {p: conversations(f"{p}@example.com", "slack", events) for p in ("iris", "tomas", "noor")}
+    assert [w.shown for w in owed["iris"]] == ["the sign-off, by Friday"]
+    assert owed["tomas"] == [] and owed["noor"] == [], "nobody else is asked, so nobody else answers"
+    # Mutation: `_snapshot_in` addressing `human_emails` puts Tomas and Noor in `owed`; dropping the root author from
+    # `addressed_emails` leaves Iris owing nothing.
 
 
 async def test_a_blocks_only_message_is_recorded_with_the_text_its_reader_sees(
