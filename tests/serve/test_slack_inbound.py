@@ -18,6 +18,7 @@ from slack_sdk.signature import Clock as VerifierClock
 from slack_sdk.signature import SignatureVerifier
 
 from minutehand.adapters.control.wire import Claims, CreateWorld, Inbound
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.domain.people import InboundCredentialAsk, Press
 from minutehand.domain.scenario import (
     FormInput,
@@ -121,7 +122,9 @@ def _seed() -> Seed:
 @contextmanager
 def _world(served: Served, token: str, app: Verified) -> Iterator[OpenWorld]:
     spec = CreateWorld(
-        seed=_seed(), claims=Claims(tokens=[token]), inbound=[Inbound(provider="slack", url=app.url, secret=SECRET)]
+        seed=_seed(),
+        claims=Claims(tokens=[token]),
+        inbound=[Inbound(provider="slack", url=app.url, secret=SECRET, subscribes=MANIFEST.event_subscriptions)],
     )
     world = OpenWorld(served.client, served.client.create_world(spec))
     try:

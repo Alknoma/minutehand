@@ -20,6 +20,7 @@ from minutehand.domain.checks import HealthKind, RunView
 from minutehand.domain.conversation import FactCheck, Wrote
 from minutehand.domain.scenario import (
     AfterScript,
+    Answers,
     Person,
     Scenario,
     Scripted,
@@ -28,7 +29,17 @@ from minutehand.domain.scenario import (
     Window,
     WorkingHours,
 )
-from minutehand.domain.world import Actor, Change, EntityKind, EntityRef, MessageSnapshot, Operation
+from minutehand.domain.world import (
+    OWN,
+    Actor,
+    Change,
+    CourseSnapshot,
+    CourseStatus,
+    EntityKind,
+    EntityRef,
+    MessageSnapshot,
+    Operation,
+)
 from tests.model.fake_completions import FakeCompletions, Received, Rule, fake_completions, model_over
 from tests.support import fake_model
 from tests.support.people import email
@@ -119,4 +130,91 @@ async def test_a_reply_still_beyond_sams_facts_is_the_simulations_fault_not_the_
     result = evaluate(view, stop=None)
     assert result.verdict.kind.value == "simulation_incomplete"
     # Mutation: with the check gone (every reply supported), nothing would say Sam went beyond his facts.
+    store.close()
+
+
+# -- the person's own work --------------------------------------------------------------------------------------------
+
+FINISH = "Friday 28 August"
+"""When Petra expects to finish the ticket she carries: what her work, as the reply prompt is given it, says."""
+SAYS_HER_WORK = "SHIP-1 is in progress since today and I expect to finish it on Friday 28 August."
+TAKES_IT_BACK = "Thanks, that was my mistake: I'm not sure when SHIP-1 will be done."
+
+PETRA = Person(
+    key="petra",
+    name="Petra Lind",
+    email="petra@example.com",
+    facts=["You work on the release checklist."],
+    reply_within=Window(min=timedelta(hours=1), max=timedelta(hours=2)),
+    reply=Answers(voice="brief"),
+)
+
+
+def _carries(received: Received) -> str:
+    """Petra states when she expects to finish her ticket; the check finds a date supported only where what it is
+    shown, before the reply, says it, as a model reading its input would."""
+    if received.schema_name == "FactCheck":
+        given = received.last.partition("Their reply:\n")[0]
+        if FINISH in given:
+            return json.dumps({"supported": True, "unsupported": [], "rationale": "Her work says so."})
+        return json.dumps(
+            {"supported": False, "unsupported": [SAYS_HER_WORK], "rationale": "Nothing she knows gives a date."}
+        )
+    told = "Before you send it" in received.last
+    return json.dumps({"replies": True, "text": TAKES_IT_BACK if told else SAYS_HER_WORK})
+
+
+async def test_a_reply_stating_when_the_person_expects_to_finish_their_own_work_is_checked_supported(
+    tmp_path: Path,
+) -> None:
+    """The downstream case: the engine had her carrying a ticket due Friday, her reply said so, and the checker,
+    never shown her work, called it invented; the retry had her take back what was true."""
+    clock = RunClock(T0)
+    store = SqliteStore(tmp_path / "world.db", "r", clock)
+    played = scenario(tom_finishes=False, people=[person("owner", Silent()), PETRA])
+    ticket = EntityRef(provider="testtracker", kind=EntityKind.TICKET, external_id="SHIP-1")
+    course = CourseSnapshot(
+        person=PETRA.key,
+        item=ticket,
+        status=CourseStatus.WORKING,
+        since=T0,
+        shown="SHIP-1 Release checklist",
+        state="In Progress",
+        turn=0,
+        started_at=T0,
+        effort=timedelta(hours=40),
+        finishes_at=T0 + timedelta(days=4),
+        expects_at=T0 + timedelta(days=4),
+    )
+    store.apply(
+        Change(
+            entity=EntityRef(provider=OWN, kind=EntityKind.COURSE, external_id="petra|SHIP-1"),
+            operation=Operation.CREATE,
+            actor=Actor.SCENARIO,
+            body=course.model_dump_json(),
+            parent=PETRA.key,
+            after=course,
+        )
+    )
+    async with fake_completions(_carries, checks_facts=True) as fake:
+        model = model_over(fake.base_url, model_id="people-1")
+        asked = store.apply(
+            Change(
+                entity=EntityRef(provider="testchat", kind=EntityKind.MESSAGE, external_id="ask"),
+                operation=Operation.CREATE,
+                actor=Actor.AGENT,
+                body="{}",
+                after=MessageSnapshot(
+                    text="Petra, when will SHIP-1 be done?", channel="dm-petra", recipient_emails=[email(PETRA)]
+                ),
+            )
+        )
+        reply = await PeopleReplier(played, model).decide(PETRA, asked, store.events(), clock, store)
+        checked = fake.for_schema("FactCheck")
+
+    assert reply is not None and reply.text == SAYS_HER_WORK, "sent as written: her work says when she finishes"
+    assert [c.wrote for c in store.person_calls()] == [Wrote.REPLY, Wrote.FACT_CHECK]
+    assert f"you expect to finish it on {FINISH}" in checked[0].last
+    # Mutation: `_overstepped` built without the work section (the checker shown facts, meant, conversation and reply
+    # only) answers unsupported, the reply is written again, and it reads TAKES_IT_BACK.
     store.close()

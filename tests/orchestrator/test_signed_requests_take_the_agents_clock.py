@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.adapters.providers.slack.provider import build
 from minutehand.adapters.store.sqlite import SqliteStore
 from minutehand.application.orchestrator import Services, run_scenario
@@ -66,7 +67,7 @@ async def test_the_goal_message_is_stamped_with_the_sandboxs_clock_and_accepted_
     clock = RunClock(SCENARIO.starts_at)
     store = SqliteStore(tmp_path / "world.db", "run", clock)
     slack = build()
-    slack.listen(InboundTarget(provider="slack", url=agent.url), SECRET)
+    slack.listen(InboundTarget(provider="slack", url=agent.url, subscribes=MANIFEST.event_subscriptions), SECRET)
 
     record = await run_scenario(
         scenario=SCENARIO,
@@ -74,7 +75,7 @@ async def test_the_goal_message_is_stamped_with_the_sandboxs_clock_and_accepted_
             name="agent",
             sandbox=STARTED_SLOWLY,
             goal=GoalByMessage(provider="slack"),
-            inbound=[InboundTarget(provider="slack", url=agent.url)],
+            inbound=[InboundTarget(provider="slack", url=agent.url, subscribes=MANIFEST.event_subscriptions)],
         ),
         sandbox=_StartedLate(timedelta(seconds=ahead)),
         store=store,

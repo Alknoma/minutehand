@@ -17,4 +17,24 @@ MANIFEST = Manifest(
     books_work=True,
     people_changes=[PersonChange.DEACTIVATED, PersonChange.REACTIVATED],
     item_types=[CHAT_MESSAGE, DOCUMENT],
+    # The bot events an app's manifest subscribes to (`settings.event_subscriptions.bot_events`,
+    # https://docs.slack.dev/reference/app-manifest) whose events this fake sends; an app is sent only the event
+    # types it subscribes to (https://docs.slack.dev/apis/events-api, "Subscribing to event types")
+    event_subscriptions=[
+        "app_home_opened",
+        "app_mention",
+        "channel_archive",
+        "channel_created",
+        "channel_rename",
+        "file_deleted",
+        "file_shared",
+        "member_joined_channel",
+        "member_left_channel",
+        "message.channels",
+        "message.groups",
+        "message.im",
+        "message.mpim",
+        "reaction_added",
+        "reaction_removed",
+    ],
 )

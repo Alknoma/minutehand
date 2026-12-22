@@ -30,6 +30,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.adapters.proxy.policy import Routing
 from minutehand.adapters.proxy.registry import Registry
 from minutehand.adapters.proxy.server import Proxy
@@ -153,7 +154,9 @@ class AgentEndpoint:
         return await self.answer(got)
 
     def target(self, *, interactivity: str | None = None) -> InboundTarget:
-        return InboundTarget(provider="slack", url=self.url, interactivity_url=interactivity)
+        return InboundTarget(
+            provider="slack", url=self.url, interactivity_url=interactivity, subscribes=MANIFEST.event_subscriptions
+        )
 
 
 @pytest.fixture

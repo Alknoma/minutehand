@@ -18,6 +18,7 @@ from slack_sdk import WebClient
 from slack_sdk.web import SlackResponse
 
 from minutehand.adapters.control.wire import Claims, CreateWorld, Inbound
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.domain.scenario import Seed
 from minutehand.testing.client import MinutehandClient
 
@@ -94,12 +95,18 @@ def seed(*people: tuple[str, str], scripted: dict[str, str] | None = None, asses
 def spec(
     token: str, *, inbound: str | None = None, scripted: dict[str, str] | None = None, assess: str | None = None
 ) -> CreateWorld:
+    targets = [] if inbound is None else [_slack_target(inbound, SECRET)]
     return CreateWorld(
         seed=seed(("owen", "Owen Owner"), ("sofia", "Sofia Romano"), scripted=scripted, assess=assess),
         claims=Claims(tokens=[token]),
-        inbound=[Inbound(provider="slack", url=inbound, secret=SECRET)] if inbound is not None else [],
+        inbound=targets,
         scripted_people=scripted is not None,
     )
+
+
+def _slack_target(url: str, secret: str) -> Inbound:
+    """The world's Slack target, its app subscribed to every event the fake sends."""
+    return Inbound(provider="slack", url=url, secret=secret, subscribes=MANIFEST.event_subscriptions)
 
 
 @dataclass

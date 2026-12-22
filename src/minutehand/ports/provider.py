@@ -31,7 +31,7 @@ from minutehand.domain.scenario import (
     Person,
     Scenario,
 )
-from minutehand.domain.world import Change, WorldEvent
+from minutehand.domain.world import Change, EntityRef, WorldEvent
 from minutehand.ports.clock import Clock
 from minutehand.ports.store import Store
 
@@ -118,6 +118,21 @@ class PushesEvents(Protocol):
         """Something a person does unprompted at a moment the scenario sets (posts, edits, deletes, reacts, joins a
         channel, opens the agent's page, runs one of its commands), recorded as actor PERSON and pushed as the real
         service pushes it. A happening this provider has no such thing for is refused loudly."""
+        ...
+
+
+@runtime_checkable
+class PushesSubscribed(Protocol):
+    """A provider whose service sends an app only the events it subscribes to (`InboundTarget.subscribes`: Slack's
+    bot events). Whether a person's act reaches the agent at all is known before it is done, so the run counts it a
+    wake only when it does; an act nothing is sent for is found on the agent's next read, as a ticket's move is."""
+
+    def hears(self, happening: MessagingHappening, target: InboundTarget, world: Store) -> bool:
+        """Whether doing `happening` now sends the agent anything."""
+        ...
+
+    def hears_answer(self, item: EntityRef, target: InboundTarget, world: Store) -> bool:
+        """Whether a person's written answer to the message `item`, delivered now, sends the agent anything."""
         ...
 
 

@@ -61,7 +61,9 @@ def test_an_agent_given_its_goal_by_message_needs_an_inbound_target_there() -> N
             "name": "a",
             "sandbox": SANDBOX,
             "goal": {"provider": "slack"},
-            "inbound": [{"provider": "slack", "url": "http://a/slack/events"}],
+            "inbound": [
+                {"provider": "slack", "url": "http://a/slack/events", "subscribes": ["app_mention", "message.im"]}
+            ],
         }
     )
     assert agent.goal is not None and agent.goal.provider == "slack"

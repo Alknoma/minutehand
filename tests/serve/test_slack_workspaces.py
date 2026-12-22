@@ -13,6 +13,7 @@ import pytest
 from slack_sdk.errors import SlackApiError
 
 from minutehand.adapters.control.wire import Claims, CreateWorld, Inbound
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.domain.scenario import Seed
 from minutehand.domain.world import Actor, EntityKind, MessageSnapshot
 from minutehand.testing.client import Refused, Unsupported
@@ -34,16 +35,17 @@ def _seed(people: list[dict[str, object]], slack: dict[str, object] | None = Non
     return Seed.model_validate(found)
 
 
+SUBSCRIBES = MANIFEST.event_subscriptions
+"""Every event the fake sends: the app here subscribes to all of them."""
+
+
 def _workspace(team: str, bot: str, token: str, domain: str, **more: object) -> dict[str, object]:
     return {"team_id": team, "bot_user_id": bot, "bot_id": "B" + team[1:], "domain": domain, "tokens": [token], **more}
 
 
 def _open(served: Served, seed: Seed, tokens: list[str], inbound: str | None = None) -> OpenWorld:
-    spec = CreateWorld(
-        seed=seed,
-        claims=Claims(tokens=tokens),
-        inbound=[Inbound(provider="slack", url=inbound, secret="s")] if inbound is not None else [],
-    )
+    targets = [] if inbound is None else [Inbound(provider="slack", url=inbound, secret="s", subscribes=SUBSCRIBES)]
+    spec = CreateWorld(seed=seed, claims=Claims(tokens=tokens), inbound=targets)
     return OpenWorld(served.client, served.client.create_world(spec))
 
 

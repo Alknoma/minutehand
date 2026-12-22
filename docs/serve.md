@@ -187,7 +187,8 @@ world at creation.
     "tickets": [{"provider": "asana", "project": "Launch", "title": "Legal review", "assignee": "sofia"}]
   },
   "claims": {"tokens": ["xoxb-test-7f3a", "asana-pat-7f3a"]},
-  "inbound": [{"provider": "slack", "url": "http://platform:8025/api/v1/slack", "secret": "<the service's signing secret>"}],
+  "inbound": [{"provider": "slack", "url": "http://platform:8025/api/v1/slack", "secret": "<the service's signing secret>",
+               "subscribes": ["app_mention", "message.im"]}],
   "scripted_people": true
 }
 ```

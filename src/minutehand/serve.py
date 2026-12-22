@@ -73,7 +73,7 @@ from minutehand.application.emulators import findings as emulator_findings
 from minutehand.application.emulators import record_health
 from minutehand.application.inboxes import Inboxes
 from minutehand.application.outbound import emulator_uses, outbound_uses
-from minutehand.application.refusals import RunRefused, refuse_unheld
+from minutehand.application.refusals import RunRefused, refuse_unheld, refuse_unsubscribed
 from minutehand.application.replier import unspoken
 from minutehand.application.run_clock import RunClock
 from minutehand.application.standing import (
@@ -479,6 +479,7 @@ class Standing:
             raise WorldRefused(f"this world's outbound hosts: {e}") from e
         try:
             refuse_unheld(spec.seed, self._manifests)
+            refuse_unsubscribed([i.to_target() for i in spec.inbound], self._manifests)
         except RunRefused as refused:
             raise WorldRefused(str(refused)) from refused
         unseeded = sorted(

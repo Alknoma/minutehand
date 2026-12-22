@@ -20,7 +20,7 @@ from minutehand.domain.people import (
 )
 from minutehand.domain.provider import Manifest, PersonChange, fault_fragment
 from minutehand.domain.scenario import MessagingHappening, Person, PersonCommands, Scenario
-from minutehand.domain.world import Actor, Operation, RecordSnapshot
+from minutehand.domain.world import Actor, EntityRef, Operation, RecordSnapshot
 from minutehand.ports.clock import Clock
 from minutehand.ports.provider import ASGIApp, Wakes
 from minutehand.ports.store import Store
@@ -86,6 +86,14 @@ class SlackProvider:
     ) -> None:
         await interactive.press(reply, target, world, clock, secret=secret)
 
+    def hears(self, happening: MessagingHappening, target: InboundTarget, world: Store) -> bool:
+        """`PushesSubscribed`: whether the happening sends the agent an event its app subscribes to."""
+        return inbound.happening_heard(happening, target, world)
+
+    def hears_answer(self, item: EntityRef, target: InboundTarget, world: Store) -> bool:
+        """`PushesSubscribed`: whether a written answer to the message `item` sends the agent an event."""
+        return inbound.answer_heard(item.external_id, target, world)
+
     def talking(self, target: InboundTarget | None, secret: str | None) -> PushedConversations:
         """`TalksToAgent`: people's answers to the agent's messages, pushed to `target` signed with `secret`."""
         return PushedConversations(MANIFEST.key, self, target, secret)
@@ -143,6 +151,6 @@ def _declare(faults: str, world: Store, clock: Clock) -> None:
 
 
 def build() -> SlackProvider:
-    """A `Provider` that also `PushesEvents`, `PushesPresses`, `ServesSockets`, `DeclaresFaults`,
-    `ChangesPeople` and `MintsInboundCredentials`; the tests hold it to each."""
+    """A `Provider` that also `PushesEvents`, `PushesSubscribed`, `PushesPresses`, `ServesSockets`,
+    `DeclaresFaults`, `ChangesPeople` and `MintsInboundCredentials`; the tests hold it to each."""
     return SlackProvider()

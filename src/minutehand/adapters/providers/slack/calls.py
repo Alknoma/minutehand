@@ -141,11 +141,14 @@ class Calls:
     def _snapshot(self, channel: str, message: wire.SlackMessage) -> MessageSnapshot:
         return self._snapshot_in(self._world, channel, message)
 
-    def _snapshot_in(self, world: SlackWorld, channel: str, message: wire.SlackMessage) -> MessageSnapshot:
+    def _snapshot_in(
+        self, world: SlackWorld, channel: str, message: wire.SlackMessage, *, answering: str | None = None
+    ) -> MessageSnapshot:
+        """The message as the record keeps it, addressed to whom it speaks to (`SlackWorld.addressed_emails`)."""
         return MessageSnapshot(
             text=wire.visible_text(message.text, message.blocks),
             channel=channel,
-            recipient_emails=world.human_emails(channel, besides=message.user),
+            recipient_emails=world.addressed_emails(channel, message, answering=answering),
             thread_of=message.thread_ts,
             actions=message_actions(message),
         )

@@ -17,7 +17,7 @@ version: 1
 name: placeholder_agent
 sandbox: {deadlines: [runsc, debug, --deadlines, a], advance: [runsc, debug, "--advance-clock={nanoseconds}ns", a]}
 inbound:
-  - {provider: slack, url: "http://127.0.0.1:{run.port}/slack/events"}
+  - {provider: slack, url: "http://127.0.0.1:{run.port}/slack/events", subscribes: [app_mention, message.im]}
 """
 
 

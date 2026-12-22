@@ -139,6 +139,7 @@ inbound:
   - provider: slack
     url: "http://127.0.0.1:8720/slack/events"
     interactivity_url: "http://127.0.0.1:8720/slack/interactive"
+    subscribes: [app_mention, message.im]
 ```
 
 The approver's take presses a button by the label she sees, on her nth ask; a form takes exact words:
