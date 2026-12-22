@@ -1167,7 +1167,7 @@ class SlackApi(FileCalls):
                 }
             )
             snapshot = (
-                self._snapshot_in(world, channel, replaced)
+                self._snapshot_in(world, channel, replaced, answering=hook.user)
                 if replaced.ephemeral_to is None
                 else self._snapshot_in(world, channel, replaced).model_copy(
                     update={"recipient_emails": self._emails_in(world, [replaced.ephemeral_to])}
@@ -1191,7 +1191,7 @@ class SlackApi(FileCalls):
                 operation=Operation.CREATE,
                 actor=Actor.AGENT,
                 parent=hook.channel,
-                after=self._snapshot_in(world, hook.channel, message),
+                after=self._snapshot_in(world, hook.channel, message, answering=hook.user),
             )
             return JSONResponse({"ok": True})
         user = world.user(hook.user)

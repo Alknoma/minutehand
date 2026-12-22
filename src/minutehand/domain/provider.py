@@ -153,6 +153,13 @@ class Manifest(Model):
         "personal API keys, `Authorization: <API_KEY>`): `minutehand serve` reads that value as the call's credential "
         "for this provider's hosts, and for no other",
     )
+    event_subscriptions: list[str] = Field(
+        default=[],
+        description="The event subscriptions its service sends an app's events by, as the vendor names them, of the "
+        "events this provider sends (Slack's bot events: `app_mention`, `message.channels`, ...). Not empty: the "
+        "service sends an app only what it subscribes to, so an inbound target here must declare `subscribes`, each "
+        "name one of these. Empty: every event is sent, and a target declaring `subscribes` is refused",
+    )
     item_types: list[ItemType] = Field(
         default=[],
         description="The kinds of item it holds that the agent's effects are assessed as (`domain.items`), each with "

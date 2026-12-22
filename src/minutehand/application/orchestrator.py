@@ -86,6 +86,7 @@ from minutehand.ports.provider import (
     NotifiesChanges,
     Provider,
     PushesEvents,
+    PushesSubscribed,
 )
 from minutehand.ports.store import Store
 from minutehand.ports.telemetry import Telemetry
@@ -863,7 +864,8 @@ class Orchestrator:
         agent finds on its next read (a document's provider may then tell a watching agent, `_watched`), and a
         person's move that the service tells the agent nothing of (`heard_of`): an email back, an answer to an
         invitation on a calendar nobody watches, a ticket moved. A messaging happening is pushed to the agent, and
-        that push is a wake, as a pushed answer is, and so is the service's own notice of an answer that landed."""
+        that push is a wake, as a pushed answer is, and so is the service's own notice of an answer that landed; on a
+        service that sends an app only what it subscribes to (`PushesSubscribed`), only when it is sent at all."""
         if isinstance(pending, PendingTransition):
             return not self._engine.heard_of(pending.pending, self._store, self._clock)
         if isinstance(pending, PendingService):
@@ -871,9 +873,17 @@ class Orchestrator:
             return not self._desk.heard(pending, self._store)
         if isinstance(pending, PendingCall):
             return pending.ends  # answered empty at the end of its wait; sooner, it is answered with what came
-        return isinstance(pending, PendingHappening) and isinstance(
-            self._scenario.happenings[pending.happening], TicketHappening | DocumentHappening
-        )
+        if not isinstance(pending, PendingHappening):
+            return False
+        happening = self._scenario.happenings[pending.happening]
+        if isinstance(happening, TicketHappening | DocumentHappening):
+            return True
+        if isinstance(happening, PersonUses) or happening.provider not in self._services.pushes:
+            return False
+        pushes = self._services.pushes[happening.provider]
+        if isinstance(pushes, PushesSubscribed):
+            return not pushes.hears(happening, self._inbound(happening.provider), self._store)
+        return False
 
     def _reason(self, fired: list[Pending]) -> WakeReason:
         """The reason the wake is recorded under: what reached the agent, the one that matters most first."""

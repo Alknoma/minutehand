@@ -78,14 +78,66 @@ def split_conversation(conversation: str) -> tuple[str, str | None]:
 def snapshot(
     world: MicrosoftWorld, conversation: ConversationRecord, activity: wire.Activity, author: str | None
 ) -> MessageSnapshot:
-    """A message as the checks read it: who it reaches is every human member but its author."""
+    """A person's message as the checks read it: who it reaches is every human member but its author."""
+    return _snapshot(conversation, activity, _emails(world, conversation, set(conversation.members), author))
+
+
+def agent_snapshot(
+    world: MicrosoftWorld,
+    conversation: ConversationRecord,
+    activity: wire.Activity,
+    author: str | None,
+    *,
+    answering: str | None = None,
+) -> MessageSnapshot:
+    """The agent's message as the checks read it, addressed to whom it speaks to (`addressed`)."""
+    spoken = addressed(world, conversation, activity, answering=answering)
+    return _snapshot(conversation, activity, _emails(world, conversation, spoken, author))
+
+
+def addressed(
+    world: MicrosoftWorld, conversation: ConversationRecord, activity: wire.Activity, *, answering: str | None = None
+) -> set[str]:
+    """The members (object ids) the agent's message speaks to, so whom it asks. In a 1:1 or group chat, every member.
+    In a channel, only the members it @-mentions (a Bot Framework `mention` entity, by the MRI or the
+    `aadObjectId` it names, or a Graph `chatMessageMention` of a user, by id), the author of the reply chain's root
+    it answers, and `answering`, the person whose card action it answers. A member who can read the channel and is
+    none of these is not spoken to and owes it no answer. A channel or team mention is not served (a Graph mention of
+    other than a user or an application is refused by name), so nothing names every member."""
+    if conversation.type is not wire.ConversationType.CHANNEL:
+        return set(conversation.members)
+    spoken: set[str] = set()
+    for mention in wire.mentions(activity):
+        named = world.user_by_mri(mention.mentioned.id)
+        if named is not None:
+            spoken.add(named.user.id)
+        elif mention.mentioned.aadObjectId is not None:
+            spoken.add(mention.mentioned.aadObjectId)
+    if activity.graph is not None:
+        spoken |= {m.mentioned.user.id for m in activity.graph.mentions if m.mentioned.user is not None}
+    if activity.replyToId is not None and activity.replyToId != activity.id:
+        root = world.message(activity.replyToId)
+        sender = world.user_by_mri(root[1].sender.id) if root is not None else None
+        if sender is not None:
+            spoken.add(sender.user.id)
+    if answering is not None:
+        spoken.add(answering)
+    return spoken
+
+
+def _emails(world: MicrosoftWorld, conversation: ConversationRecord, among: set[str], author: str | None) -> list[str]:
+    """The email of each human member in `among` but the author, in the conversation's member order."""
     emails: list[str] = []
     for oid in conversation.members:
-        if oid == author:
+        if oid == author or oid not in among:
             continue
         user = world.user(oid)
         if user is not None and user.user.mail is not None:
             emails.append(user.user.mail)
+    return emails
+
+
+def _snapshot(conversation: ConversationRecord, activity: wire.Activity, emails: list[str]) -> MessageSnapshot:
     thread = activity.replyToId if conversation.type is wire.ConversationType.CHANNEL else None
     return MessageSnapshot(
         text=cards.visible_text(activity),
@@ -211,7 +263,7 @@ class Connector:
             operation=Operation.CREATE,
             actor=Actor.AGENT,
             parent=conversation.id,
-            after=snapshot(self._world, conversation, activity, None),
+            after=agent_snapshot(self._world, conversation, activity, None),
         )
         return activity
 
@@ -247,7 +299,7 @@ class Connector:
             operation=Operation.UPDATE,
             actor=Actor.AGENT,
             parent=conversation.id,
-            after=snapshot(self._world, conversation, updated, None),
+            after=agent_snapshot(self._world, conversation, updated, None),
         )
         return Response(wire.dump(wire.ResourceResponse(id=updated.id)), media_type=JSON)
 
@@ -267,7 +319,7 @@ class Connector:
             message_ref(found[1].id),
             actor=Actor.AGENT,
             parent=conversation.id,
-            before=snapshot(self._world, conversation, found[1], None),
+            before=agent_snapshot(self._world, conversation, found[1], None),
         )
         return Response(status_code=200)
 

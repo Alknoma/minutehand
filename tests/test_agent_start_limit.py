@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from minutehand import session
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.domain.agent import AgentUnderTest
 from minutehand.domain.people import InboundTarget
 from minutehand.session import AgentExited
@@ -37,7 +38,11 @@ def _program(tmp_path: Path, limit: timedelta, delay: float) -> session._Program
         name="slow",
         sandbox=SANDBOX,
         start_limit=limit,
-        inbound=[InboundTarget(provider="slack", url=f"http://127.0.0.1:{port}/slack/events")],
+        inbound=[
+            InboundTarget(
+                provider="slack", url=f"http://127.0.0.1:{port}/slack/events", subscribes=MANIFEST.event_subscriptions
+            )
+        ],
     )
     return session._Program([sys.executable, str(script)], {}, agent, tmp_path / "agent.log")  # pyright: ignore[reportPrivateUsage]
 

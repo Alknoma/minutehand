@@ -102,7 +102,7 @@ from minutehand.application.outbound import emulator_uses, outbound_uses
 from minutehand.application.people import needs_model
 from minutehand.application.playback import TracePlayback
 from minutehand.application.program import PROGRAM_RECORD, AgentProgram, program_changes, program_of
-from minutehand.application.refusals import RunRefused, refuse_unheld
+from minutehand.application.refusals import RunRefused, refuse_unheld, refuse_unsubscribed
 from minutehand.application.replier import PeopleReplier, unspoken
 from minutehand.application.restore import Progress, Restored
 from minutehand.application.rewind import (
@@ -1710,6 +1710,7 @@ def _services(scenario: Scenario, agent: AgentUnderTest, registry: Registry) -> 
             f"no installed provider is named {', '.join(unknown)}; installed: {', '.join(sorted(manifests))}"
         )
     refuse_unheld(scenario, manifests)
+    refuse_unsubscribed(agent.inbound, manifests)
     providers: list[Provider] = [registry.provider(manifests[key]) for key in sorted(named)]
     pushes: dict[ProviderKey, PushesEvents] = {}
     schedulers: dict[ProviderKey, BooksWakes] = {}

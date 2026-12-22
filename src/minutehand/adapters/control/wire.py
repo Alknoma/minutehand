@@ -79,10 +79,20 @@ class Inbound(Model):
         default=None, description="Where a person's use of a control or a form is pushed; None: the same as `url`"
     )
     secret: str | None = None
+    subscribes: list[str] | None = Field(
+        default=None,
+        description="The event types the receiving app subscribes to, as the provider names them (Slack's bot "
+        "events); required where the provider sends only what is subscribed to (`InboundTarget.subscribes`)",
+    )
 
     def to_target(self) -> InboundTarget:
         """The target as a provider pushes to it; the secret travels beside it, never in it."""
-        return InboundTarget(provider=self.provider, url=self.url, interactivity_url=self.interactivity_url)
+        return InboundTarget(
+            provider=self.provider,
+            url=self.url,
+            interactivity_url=self.interactivity_url,
+            subscribes=self.subscribes,
+        )
 
 
 class Fault(Model):

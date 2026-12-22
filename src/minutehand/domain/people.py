@@ -113,6 +113,13 @@ class InboundTarget(Model):
         description="Where the secret that signs pushed events comes from; None signs with one made per run "
         "and given to no one, for an agent that does not verify",
     )
+    subscribes: list[str] | None = Field(
+        default=None,
+        description="The event types the agent's app subscribes to, as the provider names them: for Slack its "
+        "manifest's bot events (`app_mention`, `message.im`, `message.channels`, ...), and Slack sends nothing else. "
+        "Required where the provider sends only what is subscribed to (`Manifest.event_subscriptions`), refused "
+        "where it sends everything",
+    )
     push_timeout: timedelta = Field(
         default=PUSH_TIMEOUT,
         gt=timedelta(0),

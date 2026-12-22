@@ -14,5 +14,6 @@ inbound:
   - provider: slack
     url: "http://192.168.10.2:8740/slack/events"    # the sandbox's address on its link; the proxy sits on its gateway
     secret: {kind: generated, env: AGENT_SLACK_SIGNING_SECRET}
+    subscribes: [app_mention, message.im]   # its manifest's bot events: Slack sends the app nothing else
 
 tick: PT24H     # its bookings bring it back at most once a working day: sizes the wake limit from the world's window

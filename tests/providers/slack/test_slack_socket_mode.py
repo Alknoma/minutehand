@@ -16,6 +16,7 @@ import pytest
 from pydantic import ValidationError
 
 from minutehand.adapters.providers.slack import socket_mode, state, wire
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.adapters.providers.slack.socket_mode import SocketNotAcknowledged
 from minutehand.adapters.proxy.policy import Routing
 from minutehand.adapters.proxy.registry import Registry
@@ -44,7 +45,7 @@ from tests.support.scenarios import SANDBOX
 pytestmark = pytest.mark.timeout(90)
 
 APP_TOKEN = "xapp-1-A0SIMULATED-1-app-level-secret"
-SOCKET = InboundTarget(provider="slack", delivery=Delivery.SOCKET_MODE)
+SOCKET = InboundTarget(provider="slack", delivery=Delivery.SOCKET_MODE, subscribes=MANIFEST.event_subscriptions)
 
 AGENT = f"""
 import json, sys

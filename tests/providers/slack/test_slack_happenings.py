@@ -323,11 +323,9 @@ async def test_a_slash_command_is_form_fields_and_its_answers_show_where_slack_s
         if e.actor is Actor.AGENT and isinstance(e.after, MessageSnapshot)
     ]
     assert shown[0] == ("Setting up Google Drive…", ["iris@example.com"]), "a command's answer is shown to its runner"
-    assert shown[1][0] == "Drive connected." and set(shown[1][1]) == {
-        "iris@example.com",
-        "tomas@example.com",
-        "gus@partner.example",
-    }
+    assert shown[1] == ("Drive connected.", ["iris@example.com"]), (
+        "posted in the channel for all to read, it answers the command's runner and asks nobody else"
+    )
     [ran] = [
         e.after for e in store.events() if isinstance(e.after, RecordSnapshot) and e.after.resource == "slash_commands"
     ]

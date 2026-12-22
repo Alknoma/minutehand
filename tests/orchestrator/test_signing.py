@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.application.files import load_agent
 from minutehand.application.refusals import RunRefused
 from minutehand.domain.agent import AgentUnderTest, GoalByMessage
@@ -23,7 +24,7 @@ def _agent(secret: SigningSecret | None) -> AgentUnderTest:
         name="pushed",
         sandbox=SANDBOX,
         goal=GoalByMessage(provider="slack"),
-        inbound=[InboundTarget(provider="slack", url=URL, secret=secret)],
+        inbound=[InboundTarget(provider="slack", url=URL, secret=secret, subscribes=MANIFEST.event_subscriptions)],
     )
 
 
@@ -65,7 +66,8 @@ def test_an_agent_file_says_where_its_secret_comes_from(tmp_path: Path) -> None:
     path.write_text(
         'name: running\nsandbox: {deadlines: [runsc, debug, --deadlines, a], advance: [runsc, debug, "--advance-clock={nanoseconds}ns", a]}\n'
         "goal: {provider: slack}\n"
-        f"inbound:\n  - {{provider: slack, url: '{URL}', secret: {{kind: from_env, env: SLACK_SIGNING_SECRET}}}}\n"
+        f"inbound:\n  - {{provider: slack, url: '{URL}', secret: {{kind: from_env, env: SLACK_SIGNING_SECRET}},\n"
+        "      subscribes: [app_mention, message.im]}\n"
     )
 
     assert load_agent(path).inbound[0].secret == SecretFromEnvironment(env="SLACK_SIGNING_SECRET")

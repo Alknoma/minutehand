@@ -35,7 +35,17 @@ from tests.conformance.contract import (
     Property,
     Tickets,
 )
-from tests.conformance.harness import Case, Harness, absent, cases, holds_channels, parametrize, require, seed
+from tests.conformance.harness import (
+    MANIFESTS,
+    Case,
+    Harness,
+    absent,
+    cases,
+    holds_channels,
+    parametrize,
+    require,
+    seed,
+)
 from tests.conformance.neutral import grants, merged
 from tests.conformance.receiver import receiver
 
@@ -73,7 +83,9 @@ def by_person_now(world: OpenWorld, event: WorldEvent, actor: Actor = Actor.PERS
 @contextmanager
 def opened(harness: Harness, driver: Driver, more: dict[str, object] | None = None) -> Iterator[OpenWorld]:
     with receiver() as pushed:
-        inbound = [Inbound(provider=driver.provider, url=pushed.url, secret=SECRET)]
+        # every event the provider sends, where its service sends an app only what it subscribes to
+        subscribes = MANIFESTS[driver.provider].event_subscriptions or None
+        inbound = [Inbound(provider=driver.provider, url=pushed.url, secret=SECRET, subscribes=subscribes)]
         with harness.world(driver, merged(seed(driver.provider), more or {}), inbound=inbound) as world:
             world.advance(LATER)
             yield world
@@ -395,7 +407,9 @@ def _messaging(body: dict[str, object]) -> Callable[[OpenWorld, str, Messaging],
 def _in(channel: str, text: str, *, thread_of: str | None = None) -> Callable[[Messaging, OpenWorld], None]:
     def seen(session: Messaging, world: OpenWorld) -> None:
         history = session.history(session.channel(channel))
-        found = [m for m in history if m.text == text]
+        # Contains, not equals: a person's reply to the agent in a channel names it first where the provider's app
+        # reads only what mentions it (Slack: "<@U…> Sofia answers").
+        found = [m for m in history if text in m.text]
         assert len(found) == 1, f"#{channel} holds {len(found)} messages {text!r}: {[m.text for m in history]}"
         assert found[0].author_email == "sofia@example.com", f"{text!r} is shown as {found[0].author_email}'s"
         if thread_of is not None:

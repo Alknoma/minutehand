@@ -255,8 +255,18 @@ class Reaction(Aliased):
 
 
 def mentions(activity: Activity) -> list[Mention]:
-    """The activity's mention entities, in the order sent."""
-    return [e for e in activity.entities or [] if isinstance(e, Mention)]
+    """The activity's mention entities, in the order sent: those already parsed, and those an agent sent as plain
+    JSON (`SentActivity.entities`), read as Bot Framework's `mention` shape; any other entity is not a mention."""
+    found: list[Mention] = []
+    for entity in activity.entities or []:
+        if isinstance(entity, Mention):
+            found.append(entity)
+            continue
+        try:
+            found.append(Mention.model_validate(entity))
+        except ValidationError:
+            continue
+    return found
 
 
 class Activity(Aliased):

@@ -434,6 +434,34 @@ class SlackWorld:
                 emails.append(email)
         return emails
 
+    def addressed_emails(self, channel: str, message: wire.SlackMessage, *, answering: str | None = None) -> list[str]:
+        """Whom the agent's `message` in `channel` speaks to, so whom it asks: in a DM or a group DM, every human
+        member but the author. In a channel, only the members it names (`<@U…>`, or all of them for `<!here>`,
+        `<!channel>`, `<!everyone>`: `wire.mentions`), the person whose thread it answers (the thread's root author),
+        and `answering`, the person whose command or control it answers. A member who can read the channel and is
+        none of these is not spoken to, as a person reading Slack is not, and owes it no answer; a member it names
+        who is not in the channel cannot read it."""
+        found = self.channel(channel)
+        if found is None or found.is_im or found.is_mpim:
+            return self.human_emails(channel, besides=message.user)
+        named = wire.mentions(message.text, message.blocks)
+        if named.everyone:
+            return self.human_emails(channel, besides=message.user)
+        spoken = set(named.users)
+        if answering is not None:
+            spoken.add(answering)
+        if message.thread_ts is not None and message.thread_ts != message.ts:
+            root = self.message(channel, message.thread_ts)
+            if root is not None:
+                spoken.add(root.user)
+        emails: list[str] = []
+        for member in self.every_member(channel):
+            user = self.user(member) if member in spoken and member != message.user else None
+            email = self.email_of(user) if user is not None else None
+            if email is not None:
+                emails.append(email)
+        return emails
+
     def email_of(self, user: wire.SlackUser) -> str | None:
         """Whom a message to this member reaches: the person's email, whether or not their profile shows it (the
         world keeps one it hides beside the profile); None for a bot."""
