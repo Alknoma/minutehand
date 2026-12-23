@@ -73,6 +73,7 @@ from minutehand.domain.experiment import ReplyAt
 from minutehand.domain.people import Decides, PersonReply, Plan, Press, Writing
 from minutehand.domain.scenario import (
     FINISHED,
+    Account,
     AfterScript,
     Answers,
     DelayRange,
@@ -363,6 +364,10 @@ class People:
         played = self._scenario.played()
         events = world.events()
         for person in self._scenario.people:
+            if person.account is Account.BOT:
+                # another app's bot user: it never acts, holds no account a provider's work names, and nothing
+                # waits on it
+                continue
             held = self.held(person.key, world)
             asks: list[tuple[ProviderKey, Waiting]] = []
             works: list[_Work] = []
