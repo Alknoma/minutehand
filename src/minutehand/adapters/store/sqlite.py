@@ -39,7 +39,7 @@ from pydantic import TypeAdapter
 
 from minutehand.adapters.store.sharing import Writing, refuse_written_elsewhere
 from minutehand.application.refusals import RunRefused
-from minutehand.domain.conversation import PersonCall
+from minutehand.domain.conversation import ModelPrompt, PersonCall
 from minutehand.domain.people import PersonReply
 from minutehand.domain.scenario import ProviderKey
 from minutehand.domain.storage import Freed, RunUsage
@@ -104,7 +104,7 @@ def _locked[**P, R](method: Callable[Concatenate[SqliteStore, P], R]) -> Callabl
     return inner
 
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 """Stamped into the file as SQLite's user_version. A file with another version is refused, not guessed at.
 5: an exchange may carry `captured` and a message `answerable`, which a reader of version 4 would refuse row by
 row; refused here as a whole file instead.
@@ -118,12 +118,15 @@ checkpoints name snapshots this version cannot restore.
 it was written and how its moment was drawn, which a version 8 reader would refuse row by row.
 10: no deadline in the agent's sandbox is a wake: a version 9 file's checkpoints may hold the agent's own timer
 (`kind: timer`), its table entries the `timer` source and its wakes `counted`, which this version has no such thing as.
-11: a body may be kept as its parts (`Codec.PARTS`), whose row a version 10 reader would read as compressed bytes."""
+11: a body may be kept as its parts (`Codec.PARTS`), whose row a version 10 reader would read as compressed bytes.
+12: what a model was shown for a person (`PersonCall.prompt`) is kept in `person_call_prompt`, its body in `content`;
+a version 11 reader knows no such table, and its sweep would delete those bodies from under the rows that name them."""
 
-READS_SCHEMAS = frozenset({10, SCHEMA_VERSION})
-"""The schemas this version opens. A version 10 file holds no body kept as parts and nothing else differs, so it is
-read exactly as written; opened to write, it is stamped `SCHEMA_VERSION`, after which a version 10 reader refuses it
-rather than misreading a part list as compressed bytes."""
+READS_SCHEMAS = frozenset({10, 11, SCHEMA_VERSION})
+"""The schemas this version opens. A version 10 file holds no body kept as parts, and a version 10 or 11 file no
+prompt (its person calls read with none); nothing else differs, so either is read exactly as written. Opened to write,
+it is stamped `SCHEMA_VERSION`, after which an older reader refuses it rather than misreading a part list as
+compressed bytes or sweeping a prompt's body."""
 
 _UNKEPT_IN_ROW = {"request_body", "response_body", "request_bytes", "response_bytes"}
 """Kept in columns of their own, not in an exchange's JSON. `inbox_call` is left out of it too when None, so a row
@@ -161,7 +164,15 @@ _REFERENCES = """
   UNION ALL SELECT run_id, request_ref FROM exchange WHERE request_ref IS NOT NULL
   UNION ALL SELECT run_id, response_ref FROM exchange WHERE response_ref IS NOT NULL
   UNION ALL SELECT run_id, ref FROM span_body"""
-"""Every row that refers to a stored body, with the run it belongs to: the one list a sweep and a run's size read."""
+"""Every row that refers to a stored body, with the run it belongs to: the one list a sweep and a run's size read,
+with `_PROMPT_REFERENCES` where the file holds prompts (`_references`)."""
+
+_PROMPTS = "person_call_prompt"
+"""The table of what a model was shown for a person, by the call's position; absent from a file older than schema
+12, which a read-only reader opens as it is."""
+
+_PROMPT_REFERENCES = f"""
+  UNION ALL SELECT run_id, prompt_ref FROM {_PROMPTS} WHERE prompt_ref IS NOT NULL"""
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS run(
@@ -192,6 +203,8 @@ CREATE TABLE IF NOT EXISTS person_call(
   run_id TEXT NOT NULL, position INTEGER NOT NULL, key TEXT NOT NULL, answered INTEGER NOT NULL, call TEXT NOT NULL,
   PRIMARY KEY (run_id, position));
 CREATE INDEX IF NOT EXISTS person_call_key ON person_call(key, answered);
+CREATE TABLE IF NOT EXISTS person_call_prompt(
+  run_id TEXT NOT NULL, position INTEGER NOT NULL, prompt TEXT, prompt_ref BLOB, PRIMARY KEY (run_id, position));
 CREATE TABLE IF NOT EXISTS span(
   run_id TEXT NOT NULL, position INTEGER NOT NULL, after_seq INTEGER NOT NULL, wake INTEGER NOT NULL,
   sim_time TEXT NOT NULL, source TEXT NOT NULL, trace_id TEXT NOT NULL, span TEXT NOT NULL,
@@ -213,6 +226,7 @@ _RUN_TABLES = (
     "exchange",
     "reply",
     "person_call",
+    "person_call_prompt",
     "span",
     "span_body",
     "wake_edge",
@@ -230,6 +244,7 @@ _ROW_BYTES = {
     "+length(sim_time)+32",
     "reply": "length(reply)+8",
     "person_call": "length(key)+length(call)+16",
+    "person_call_prompt": "COALESCE(length(prompt),0)+COALESCE(length(prompt_ref),0)+16",
     "span": "length(span)+length(sim_time)+length(source)+length(trace_id)+length(placed_by)+32",
     "span_body": "length(ref)+16",
     "wake_edge": "length(edge)+length(wall_time)+8",
@@ -702,19 +717,49 @@ class SqliteStore:
 
     @_locked
     def record_person_call(self, call: PersonCall) -> None:
+        """The call in `person_call`, and what the model was shown, when it is kept, in `person_call_prompt` through
+        the door every body passes (`_keep`): a prompt sent again, as a person's conversation is on each reply, is
+        stored once. The row's own JSON holds no prompt, so replaying by key reads what it always read."""
         position = self._db.execute("SELECT COUNT(*) FROM person_call WHERE run_id=?", (self.run_id,)).fetchone()[0]
         self._db.execute(
             "INSERT INTO person_call VALUES(?,?,?,?,?)",
-            (self.run_id, position, call.key, int(call.answer is not None), call.model_dump_json()),
+            (self.run_id, position, call.key, int(call.answer is not None), call.model_dump_json(exclude={"prompt"})),
         )
+        if call.prompt is not None:
+            prompt, prompt_ref = self._keep(call.prompt.model_dump_json())
+            self._db.execute(f"INSERT INTO {_PROMPTS} VALUES(?,?,?,?)", (self.run_id, position, prompt, prompt_ref))
         self._db.commit()
 
     @_locked
     def person_calls(self) -> list[PersonCall]:
         rows = self._db.execute(
-            "SELECT call FROM person_call WHERE run_id=? ORDER BY position", (self.run_id,)
+            "SELECT position, call FROM person_call WHERE run_id=? ORDER BY position", (self.run_id,)
         ).fetchall()
-        return [PersonCall.model_validate_json(r[0]) for r in rows]
+        shown: dict[int, ModelPrompt] = {}
+        if self._holds_prompts():
+            for position, inline, codec, stored in self._db.execute(
+                f"SELECT p.position, p.prompt, c.codec, c.stored FROM {_PROMPTS} p"
+                " LEFT JOIN content c ON c.hash=p.prompt_ref WHERE p.run_id=?",
+                (self.run_id,),
+            ):
+                text = self._text(inline, codec, stored)
+                assert text is not None
+                shown[position] = ModelPrompt.model_validate_json(text)
+        return [
+            PersonCall.model_validate_json(r[1]).model_copy(update={"prompt": shown[r[0]] if r[0] in shown else None})
+            for r in rows
+        ]
+
+    def _holds_prompts(self) -> bool:
+        """Whether the file has a table of prompts: a file older than schema 12, opened read-only, has none."""
+        return (
+            self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (_PROMPTS,)).fetchone()
+            is not None
+        )
+
+    def _references(self) -> str:
+        """`_REFERENCES`, with the prompts' bodies where the file holds them."""
+        return _REFERENCES + (_PROMPT_REFERENCES if self._holds_prompts() else "")
 
     @_locked
     def written(self, key: str) -> str | None:
@@ -786,7 +831,7 @@ class SqliteStore:
         three, and is kept, or after, and is not seen."""
         if not self._db.in_transaction:
             self._db.execute("BEGIN IMMEDIATE")
-        kept = self._with_parts({r[0] for r in self._db.execute(f"SELECT hash FROM ({_REFERENCES})")})
+        kept = self._with_parts({r[0] for r in self._db.execute(f"SELECT hash FROM ({self._references()})")})
         gone = [(h, n) for h, n in self._db.execute("SELECT hash, length(stored) FROM content") if h not in kept]
         self._db.executemany("DELETE FROM content WHERE hash=?", [(h,) for h, _ in gone])
         return len(gone), sum(n for _, n in gone)
@@ -982,8 +1027,9 @@ class SqliteStore:
                 0
             ]
             for table, size in _ROW_BYTES.items()
+            if table != _PROMPTS or self._holds_prompts()
         )
-        refs = list(self._db.execute(f"SELECT run_id, hash FROM ({_REFERENCES})"))
+        refs = list(self._db.execute(f"SELECT run_id, hash FROM ({self._references()})"))
         mine = self._with_parts({h for run, h in refs if run == self.run_id})
         others = self._with_parts({h for run, h in refs if run != self.run_id})
         only_mine = mine - others

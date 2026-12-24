@@ -18,7 +18,7 @@ import pytest
 from minutehand.adapters.control.wire import Claims, CreateWorld, Inbound
 from minutehand.adapters.providers.slack.manifest import MANIFEST
 from minutehand.application.people import TRANSITION_PROMPT_VERSION
-from minutehand.application.replier import PERSON_PROMPT_VERSION
+from minutehand.application.replier import FACT_CHECK_PROMPT_VERSION, PERSON_PROMPT_VERSION
 from minutehand.domain.conversation import Wrote
 from minutehand.domain.scenario import Seed
 from minutehand.testing.background import serve_in_background
@@ -96,7 +96,7 @@ def test_a_person_a_model_writes_for_answers_only_once_advance_passes_their_mome
                 and call.model == "people-fake"
                 and call.prompt_version == PERSON_PROMPT_VERSION
             )
-            assert checked.wrote is Wrote.FACT_CHECK and checked.prompt_version == "person-fact-check/2"
+            assert checked.wrote is Wrote.FACT_CHECK and checked.prompt_version == FACT_CHECK_PROMPT_VERSION
             assert call.input_tokens and call.output_tokens and not call.replayed
         finally:
             written.client.close_world(world.world_id)

@@ -10,9 +10,10 @@ from pathlib import Path
 import pytest
 
 from minutehand.adapters.store.sqlite import SqliteStore
-from minutehand.application.model_calls import JoinedBy, trace_of
+from minutehand.application.model_calls import JoinedBy, agent_model_calls, per_wake, trace_of, twins
 from minutehand.application.run_clock import RunClock
-from minutehand.domain.telemetry import Attribute, ReceivedSpan, SpanSource, StringValue
+from minutehand.domain.checks import WakeModelCalls
+from minutehand.domain.telemetry import Attribute, IntValue, ReceivedSpan, SpanSource, StringValue
 from minutehand.domain.world import (
     Actor,
     Change,
@@ -163,3 +164,75 @@ def test_a_text_not_answered_verbatim_or_too_short_is_joined_only_as_the_nearest
     world.receive([answered("b" * 16, real, said, model="m")], source=SpanSource.RECEIVED)
     joined = trace_of(sent(world, written), world)
     assert joined.joined_by is JoinedBy.WAKE, why
+
+
+# -- one call, one span ---------------------------------------------------------------------------------------------
+
+
+def counted(span_id: str, start: datetime, *, tokens: tuple[int, int] | None, model: str = "m") -> ReceivedSpan:
+    """A model call as both an exporter and the proxy report it: a model and token counts, in a trace of its own."""
+    attributes = [
+        Attribute(key="gen_ai.operation.name", value=StringValue(value="chat")),
+        Attribute(key="gen_ai.request.model", value=StringValue(value=model)),
+    ]
+    if tokens is not None:
+        attributes += [
+            Attribute(key="gen_ai.usage.input_tokens", value=IntValue(value=tokens[0])),
+            Attribute(key="gen_ai.usage.output_tokens", value=IntValue(value=tokens[1])),
+        ]
+    return ReceivedSpan(
+        trace_id=span_id * 2,
+        span_id=span_id,
+        name="chat",
+        start=start,
+        end=start + timedelta(milliseconds=10),
+        attributes=attributes,
+    )
+
+
+def test_each_call_is_counted_once_when_the_agent_exported_it_and_the_wire_recorded_it(world: SqliteStore) -> None:
+    """The downstream run: every exported call had a wire span with the same model and tokens and no shared id, and
+    `model_calls` counted each twice. Two calls that report the same model and tokens are two calls; a wire span with
+    no exported twin, or one that reports no tokens, still counts."""
+    real = datetime.now(UTC) - timedelta(minutes=1)
+    world.receive(
+        [
+            counted("a" * 16, real, tokens=(500, 40)),
+            counted("b" * 16, real + timedelta(seconds=1), tokens=(500, 40)),
+            counted("c" * 16, real + timedelta(seconds=2), tokens=None),
+        ],
+        source=SpanSource.RECEIVED,
+    )
+    world.receive(
+        [
+            counted("1" * 16, real, tokens=(500, 40)),
+            counted("2" * 16, real + timedelta(seconds=1), tokens=(500, 40)),
+            counted("3" * 16, real + timedelta(seconds=2), tokens=None),
+            counted("4" * 16, real + timedelta(seconds=3), tokens=(300, 20)),
+            counted("5" * 16, real + timedelta(seconds=4), tokens=(500, 40), model="another"),
+        ],
+        source=SpanSource.WIRE,
+    )
+    spans = world.spans()
+
+    assert twins(spans) == {"1" * 16, "2" * 16}
+    assert sorted(s.span.span_id for s in agent_model_calls(spans)) == sorted(
+        ["a" * 16, "b" * 16, "c" * 16, "3" * 16, "4" * 16, "5" * 16]
+    )
+    [wake] = {s.wake for s in spans}
+    assert per_wake(spans, [wake]) == [WakeModelCalls(wake=wake, calls=6)]
+    # Mutation: `agent_model_calls` without `twins` counts 8; `_twin_key` without the token counts pairs the wire
+    # span "3", which reports none, with the export "c", and the ids differ.
+
+
+def test_a_message_is_joined_to_the_call_the_agent_exported_never_to_its_wire_twin(world: SqliteStore) -> None:
+    real = datetime.now(UTC) - timedelta(minutes=1)
+    world.receive([counted("a" * 16, real, tokens=(500, 40))], source=SpanSource.RECEIVED)
+    world.receive([counted("1" * 16, real + timedelta(milliseconds=1), tokens=(500, 40))], source=SpanSource.WIRE)
+
+    joined = trace_of(posted(world, None), world)
+
+    assert joined.model_call is not None and joined.model_call.span_id == "a" * 16
+    assert joined.model_call.source is SpanSource.RECEIVED
+    # Mutation: `trace_of` reading the wake's calls without leaving out `twins` takes the wire span, which ended
+    # last, and `explain` finds no `model_calls` row for it.

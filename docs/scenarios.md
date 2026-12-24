@@ -112,6 +112,45 @@ stands, from the work as it is. `minutehand migrate
 <file>` rewrites an older scenario's `ticket_fates`, `press`, `presses_every` and scripted `decisions` as takes
 (`docs/design-transitions.md`, phase 4).
 
+## Writing a world of your own
+
+A library scenario is one situation. A team that writes a whole world of its own, a team at work for weeks around its
+agent, should know the following; each was learned writing such a world for a real agent.
+
+- **Build the world from the work, not from a message count.** Write each person's days first: what they work on,
+  what they wait on, the rituals they keep (a standup, a weekly review, a rota), the helpdesk queue someone answers,
+  the CI and deploy bots that post on every merge. Then let the posts, tickets, commits and documents be what that
+  work leaves behind, and keep most of it unrelated to what the agent will need: a real team's channels are mostly
+  about everything else. Continue the same plan through the run's window as `happenings`, so the world goes on
+  working while the agent watches. A world sized by posts per channel came out at about a tenth of a real team's
+  volume with every document on the agent's topic, and an agent that only has to find the one thread there is is not
+  tested on finding it.
+- **People who use the agent need the intent a real user has.** Someone who installs an agent and asks it "what
+  would be useful?" wants something from it, and says yes to an offer that fits their work. Put that in their
+  `profile` and `facts` (what they want help with, what they would hand over); without it the model answers every
+  offer with a status update, and nothing the agent proposes ever starts.
+- **Assign only work someone is doing.** With `transitions_on: [jira]` the engine carries every unfinished issue
+  assigned to a person, epics included, as work they take up and finish. Leave an epic, a backlog item nobody has
+  picked up or a parked idea unassigned, or the person spends their days finishing it.
+- **Jira's estimate is the original one.** `estimate_seconds` is the issue's original estimate, and the work left is
+  it less `spent_seconds`, never below zero. To seed work part done, seed the time spent and an estimate of the time
+  spent plus the work left; an estimate of only what is left, beside the time spent, leaves nothing, and the carried
+  work finishes at the first moment.
+- **Bots hold no accounts outside chat.** A person with `account: bot` is another app's bot user: it posts where it is
+  a member and holds no account on a tracker, a document store or mail. A person who never signs in anywhere needs
+  no `email`.
+- **A Slack inbound target says what the app subscribes to.** Declare `subscribes` as the agent's app manifest does,
+  so the world pushes exactly the events the real workspace would. People reply to an app in a channel by naming it,
+  as they do in a real workspace, since an app reads only what mentions it there unless it subscribes to every
+  message.
+- **GitHub's seed refuses a world that could not have happened.** Every file is in some commit's `paths`; commit
+  times, and comment times, strictly increase; a branch that diverged has its commits newer than the default branch's
+  last commit; and each commit on a branch changes its file.
+- **Check the world before a long run.** `minutehand validate` loads every agent, scenario and seed file with every
+  load-time check. A rule a provider applies only as it builds its world (GitHub's, above) is found by building it:
+  seed each provider into a scratch store, a short run with a scratch `--state` directory, before spending a long
+  run's model calls on a world refused at its start.
+
 ## The scenarios
 
 | Scenario | Situation |

@@ -96,7 +96,13 @@ from minutehand.application.interruption import Interruption
 from minutehand.application.items import provided_types, typed_items
 from minutehand.application.items import rhythm as declared_rhythm
 from minutehand.application.kept import KeptModel
-from minutehand.application.model_calls import agent_instructions, is_model_call, model_call, per_wake
+from minutehand.application.model_calls import (
+    agent_instructions,
+    agent_model_calls,
+    is_model_call,
+    model_call,
+    per_wake,
+)
 from minutehand.application.orchestrator import Services, run_scenario
 from minutehand.application.outbound import emulator_uses, outbound_uses
 from minutehand.application.people import needs_model
@@ -1094,9 +1100,10 @@ def fork_account(state: Path, run_id: str) -> ForkAccount | None:
 
 
 def failed_model_calls(state: Path, run_id: str) -> tuple[int, list[str]]:
-    """How many model calls the run holds of the agent's, and why each that failed did (`ModelCall.failure`)."""
+    """How many model calls the run holds of the agent's, each once (`agent_model_calls`), and why each that failed
+    did (`ModelCall.failure`)."""
     with reading(state, run_id) as world:
-        calls = [model_call(s) for s in world.spans() if is_model_call(s)]
+        calls = [model_call(s) for s in agent_model_calls(world.spans())]
     return len(calls), [c.failure for c in calls if c.failure is not None]
 
 

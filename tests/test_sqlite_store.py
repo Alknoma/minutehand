@@ -12,6 +12,7 @@ import pytest
 
 from minutehand.adapters.store.sqlite import SCHEMA_VERSION, SqliteStore
 from minutehand.application.run_clock import RunClock
+from minutehand.domain.conversation import ModelMessage, ModelPrompt, PersonCall, Speaker, Wrote
 from minutehand.domain.people import PersonReply
 from minutehand.domain.world import Actor, Change, EntityKind, EntityRef, Exchange, Operation, TicketSnapshot
 from minutehand.ports.store import Store
@@ -249,7 +250,7 @@ def test_a_version_5_file_is_refused_since_its_bodies_are_inline(tmp_path: Path)
     with sqlite3.connect(path) as db:
         db.execute("CREATE TABLE entity_version(run_id TEXT, seq INTEGER, body TEXT)")
         db.execute("PRAGMA user_version=5")
-    with pytest.raises(RuntimeError, match="written with store schema 5; this version reads schema 10 or 11"):
+    with pytest.raises(RuntimeError, match="written with store schema 5; this version reads schema 10 or 11 or 12"):
         SqliteStore(path, "root", RunClock(START))
 
 
@@ -380,7 +381,7 @@ def test_a_version_9_file_is_still_refused(tmp_path: Path) -> None:
     _version_10_file(path)
     with sqlite3.connect(path) as db:
         db.execute("PRAGMA user_version=9")
-    with pytest.raises(RuntimeError, match="written with store schema 9; this version reads schema 10 or 11"):
+    with pytest.raises(RuntimeError, match="written with store schema 9; this version reads schema 10 or 11 or 12"):
         SqliteStore(path, "root", RunClock(START))
 
 
@@ -391,3 +392,62 @@ def test_closing_a_closed_store_does_nothing(world: tuple[SqliteStore, RunClock]
     store.close()
     with pytest.raises(sqlite3.ProgrammingError):
         store.events()
+
+
+def _asked(n: int, prompt: ModelPrompt | None) -> PersonCall:
+    return PersonCall(
+        key=f"{n}" * 64,
+        person="sam",
+        wrote=Wrote.FACT_CHECK,
+        model="people-1",
+        prompt_version="person-fact-check/3",
+        answer='{"supported": true, "unsupported": [], "rationale": "It says only what they know."}',
+        sim_time=START,
+        wake=1,
+        prompt=prompt,
+    )
+
+
+SHOWN = ModelPrompt(
+    system="You check one reply a person at work is about to send, against what they know.",
+    messages=[ModelMessage(speaker=Speaker.ASKER, text="What they know:\n- " + "the lease is 15 minutes. " * 60)],
+)
+
+
+def test_what_a_model_was_shown_for_a_person_is_kept_once_and_read_back_beside_the_call(tmp_path: Path) -> None:
+    """The checker's input is on the record, so a misjudgement can be read later; a prompt sent again is one stored
+    body, and the row a replay reads holds the answer as it always did."""
+    path = tmp_path / "world.db"
+    store = SqliteStore(path, "root", RunClock(START))
+    store.record_person_call(_asked(1, SHOWN))
+    store.record_person_call(_asked(2, SHOWN))
+    store.record_person_call(_asked(3, None))
+
+    assert [c.prompt for c in store.person_calls()] == [SHOWN, SHOWN, None]
+    assert store.written("1" * 64) == _asked(1, None).answer
+    with sqlite3.connect(path) as db:
+        assert all('"prompt"' not in r[0] for r in db.execute("SELECT call FROM person_call"))
+        refs = db.execute("SELECT prompt, prompt_ref FROM person_call_prompt ORDER BY position").fetchall()
+    assert [r[0] for r in refs] == [None, None] and refs[0][1] is not None and refs[0][1] == refs[1][1]
+    store.sweep()
+    assert [c.prompt for c in store.person_calls()] == [SHOWN, SHOWN, None], "a sweep keeps a prompt's body"
+    store.close()
+    # Mutations: `person_calls` without the join reads every prompt None; `_references` without the prompts' rows
+    # lets the sweep delete the body, and the next read raises LookupError.
+
+
+def test_a_version_11_file_opened_to_read_reads_its_person_calls_with_no_prompt(tmp_path: Path) -> None:
+    from minutehand.session import _ReadOnlyStore
+
+    path = tmp_path / "v11.db"
+    store = SqliteStore(path, "root", RunClock(START))
+    store.record_person_call(_asked(1, None))
+    store.close()
+    with sqlite3.connect(path) as db:
+        db.execute("DROP TABLE person_call_prompt")
+        db.execute("PRAGMA user_version=11")
+    reader = _ReadOnlyStore(path, "root", RunClock(START))
+    assert [c.prompt for c in reader.person_calls()] == [None]
+    assert reader.usage().rows > 0
+    reader.close()
+    # Mutation: `_holds_prompts` answering True reads a table the file does not have: sqlite3.OperationalError.
