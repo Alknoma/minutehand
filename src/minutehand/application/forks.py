@@ -15,7 +15,7 @@ from enum import StrEnum
 from pydantic import AwareDatetime, Field
 
 from minutehand.application.checkpoint import CHECKPOINT, Checkpoint
-from minutehand.application.model_calls import is_model_call, model_call
+from minutehand.application.model_calls import agent_model_calls, model_call
 from minutehand.application.restore import Restored, Verification
 from minutehand.checks.runner import RunResult
 from minutehand.domain.checks import Effectiveness, Finding
@@ -556,7 +556,7 @@ def _items(record: Record, at_seq: int, after_wake: int, scenario: Scenario) -> 
         found.append(_Item(DivergenceKind.CALL, call.wake, call.first_seq, 0, call.sim_time, key, words))
     found.sort(key=lambda i: (i.seq, i.rank))
     models = sorted(
-        (s for s in record.spans if s.wake > after_wake and is_model_call(s)), key=lambda s: (s.wake, s.span.start)
+        (s for s in agent_model_calls(record.spans) if s.wake > after_wake), key=lambda s: (s.wake, s.span.start)
     )
     for stored in models:
         asked = model_call(stored)

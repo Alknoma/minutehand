@@ -274,7 +274,8 @@
       "failure TEXT",
       "cache_read_tokens INTEGER",
       "cache_creation_tokens INTEGER",
-      "uncached_input_tokens INTEGER"
+      "uncached_input_tokens INTEGER",
+      "prompt TEXT"
     ],
     "findings": [
       "finding_id INTEGER",

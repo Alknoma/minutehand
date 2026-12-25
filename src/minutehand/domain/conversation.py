@@ -28,6 +28,13 @@ class ModelMessage(Model):
     text: str
 
 
+class ModelPrompt(Model):
+    """Everything a model was shown in one call: the system text and the messages, as they were sent."""
+
+    system: str
+    messages: list[ModelMessage]
+
+
 class Provenance(Model):
     """Which model wrote something, under which prompt."""
 
@@ -104,6 +111,13 @@ class PersonCall(Model):
     replayed: bool = Field(default=False, description="Answered from the world's record: no model was called")
     sim_time: AwareDatetime
     wake: int = Field(ge=0)
+    prompt: ModelPrompt | None = Field(
+        default=None,
+        description="What the model was shown, so an answer can be read against it later: kept for every call made "
+        "for a person (their words, a summary, a move or an estimate, the check of a reply against what they know); "
+        "None for a call recorded before prompts were kept, or one that keeps none (a judged check, the reviewer, a "
+        "service's answer)",
+    )
 
 
 class FactCheck(Model):

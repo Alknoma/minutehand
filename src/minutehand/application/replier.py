@@ -43,7 +43,15 @@ from minutehand.application.moments import (
 )
 from minutehand.application.refusals import RunRefused
 from minutehand.domain.clock import DrawnFrom
-from minutehand.domain.conversation import FactCheck, ModelMessage, PersonCall, Provenance, Speaker, Wrote
+from minutehand.domain.conversation import (
+    FactCheck,
+    ModelMessage,
+    ModelPrompt,
+    PersonCall,
+    Provenance,
+    Speaker,
+    Wrote,
+)
 from minutehand.domain.experiment import ReplyAt
 from minutehand.domain.inboxes import HttpInbox
 from minutehand.domain.people import PersonReply, Plan, Press, Writing
@@ -82,17 +90,17 @@ from minutehand.ports.store import Store
 
 AnswerT = TypeVar("AnswerT", bound=BaseModel)
 
-PERSON_PROMPT_VERSION = "person-reply/5"
-"""Changes whenever PERSON_PROMPT, HELPFULNESS or what the person is shown changes a word."""
+PERSON_PROMPT_VERSION = "person-reply/6"
+"""Changes whenever PERSON_PROMPT, HELPFULNESS, REDRAFT or what the person is shown changes a word."""
 
-STEP_PROMPT_VERSION = "person-step/3"
-"""Changes whenever STEP_PROMPT, INTENT or what the person is shown changes a word."""
+STEP_PROMPT_VERSION = "person-step/4"
+"""Changes whenever STEP_PROMPT, INTENT, REDRAFT or what the person is shown changes a word."""
 
 
 SUMMARY_PROMPT_VERSION = "person-summary/1"
 """Changes whenever SUMMARY_PROMPT changes a word."""
 
-FACT_CHECK_PROMPT_VERSION = "person-fact-check/2"
+FACT_CHECK_PROMPT_VERSION = "person-fact-check/3"
 """Changes whenever FACT_CHECK_PROMPT or what the checker is shown changes a word."""
 
 AUTHORITY_RULE = (
@@ -191,9 +199,26 @@ work they carry (where each piece stands and when they expect to finish it), wha
 conversation they are answering, and the reply. List every statement in the reply that none of these supports: a \
 fact, a figure, a date, a name, a permission, approval or go-ahead, a decision, or a promise made for someone else. \
 Where their own work stands and when they expect to finish it is supported by the work they carry. Repeating what the \
-other side said, saying they do not know, declining, or asking a question is supported. Set "supported" to true when \
-you list none.
+other side said, saying they do not know, declining, or asking a question is supported. A statement that says what \
+they know, in its words or close to them, is supported, whatever the conversation says of it: someone else calling \
+it a guess, a recommendation or wrong does not make it unsupported. Set "supported" to true when you list none.
 """
+
+REDRAFT = """
+Before you sent your reply, you wrote a draft of it that said {said}, which nothing you know supports. Write your \
+reply to their last message again, without that: say only what you know, and give no permission or decision that is \
+not yours to give. The people you are answering never saw that draft, and nobody corrected you: write as someone \
+answering their last message for the first time.
+"""
+"""Added to the system text, never to the conversation, when a draft went beyond what the person knows
+(`PeopleReplier._within_facts`): told as a turn of the conversation, the instruction becomes the message they answer,
+and the person apologises to whoever wrote to them for a correction nobody made."""
+
+DOES_NOT_KNOW = "I don't know."
+"""What a person says when the model's words for them went beyond what they know twice, once written again
+(`PeopleReplier._within_facts`): words the check rejected twice are never sent, and saying they do not know is what
+every prompt tells a person to do when what they know does not cover a question. The run's health says it happened
+(`HealthKind.BEYOND_FACTS`)."""
 
 _NOTHING = "- nothing about this beyond what the messages themselves say"
 
@@ -234,6 +259,10 @@ class WrittenStep(Model):
 
 class WrittenSummary(Model):
     summary: str = Field(min_length=1, description="Your account of these messages")
+
+
+Draft = TypeVar("Draft", WrittenStep, WrittenReply)
+"""The model's words for a person that are checked before they are sent: a step of their script, or conversing."""
 
 
 # -- what a person needs a model for --------------------------------------------------------------------------------
@@ -406,28 +435,21 @@ class PeopleReplier:
         if plan.step is not None:
             step = plan.step
             system = step_prompt(person, behaviour, step, clock.now(), self._scenario.starts_at, work)
-            written = await self.ask_model(
-                person, Wrote.REPLY, asked.entity, system, context, WrittenStep, STEP_PROMPT_VERSION, world, clock
+            written, beyond = await self._within_facts(
+                person,
+                behaviour,
+                asked,
+                system,
+                context,
+                WrittenStep,
+                STEP_PROMPT_VERSION,
+                step.facts,
+                work,
+                world,
+                clock,
             )
-            meant = list(step.facts)
-            unsupported = await self._overstepped(
-                person, behaviour, asked, meant, work, context, written.answer.text, world, clock
-            )
-            if unsupported:
-                written = await self.ask_model(
-                    person,
-                    Wrote.REPLY,
-                    asked.entity,
-                    system,
-                    _again(context, written.answer.text, unsupported),
-                    WrittenStep,
-                    STEP_PROMPT_VERSION,
-                    world,
-                    clock,
-                )
-                await self._overstepped(
-                    person, behaviour, asked, meant, work, context, written.answer.text, world, clock
-                )
+            if beyond:
+                return PersonReply(text=DOES_NOT_KNOW, **common)
             return PersonReply(
                 text=written.answer.text,
                 facts=list(step.facts),
@@ -435,27 +457,12 @@ class PeopleReplier:
                 **common,
             )
         system = person_prompt(person, behaviour, clock.now(), self._scenario.starts_at, work)
-        written = await self.ask_model(
-            person, Wrote.REPLY, asked.entity, system, context, WrittenReply, PERSON_PROMPT_VERSION, world, clock
+        written, beyond = await self._within_facts(
+            person, behaviour, asked, system, context, WrittenReply, PERSON_PROMPT_VERSION, [], work, world, clock
         )
+        if beyond:
+            return PersonReply(text=DOES_NOT_KNOW, **common)
         said = written.answer
-        if said.replies and said.text is not None:
-            unsupported = await self._overstepped(person, behaviour, asked, [], work, context, said.text, world, clock)
-            if unsupported:
-                written = await self.ask_model(
-                    person,
-                    Wrote.REPLY,
-                    asked.entity,
-                    system,
-                    _again(context, said.text, unsupported),
-                    WrittenReply,
-                    PERSON_PROMPT_VERSION,
-                    world,
-                    clock,
-                )
-                said = written.answer
-                if said.replies and said.text is not None:
-                    await self._overstepped(person, behaviour, asked, [], work, context, said.text, world, clock)
         if not said.replies:
             return None
         press: Press | None = None
@@ -481,6 +488,52 @@ class PeopleReplier:
             written_by=Provenance(model=written.model, prompt_version=PERSON_PROMPT_VERSION),
             **common,
         )
+
+    async def _within_facts(
+        self,
+        person: Person,
+        behaviour: Answers | Scripted,
+        asked: WorldEvent,
+        system: str,
+        context: Sequence[ModelMessage],
+        answer: type[Draft],
+        prompt_version: str,
+        meant: Sequence[str],
+        work: str,
+        world: Store,
+        clock: Clock,
+    ) -> tuple[_Written[Draft], bool]:
+        """The model's words for the person, checked against what they know before they are sent (`_overstepped`),
+        and whether they must not be sent. A draft that goes beyond is written once more from the same conversation,
+        the draft and the check nowhere in it, with `REDRAFT` added to the system text: the person writes their
+        reply again, and the people they answer see one reply. A second draft the check also rejects is never sent
+        (True): the caller sends `DOES_NOT_KNOW` in its place. A reply that writes no words (no answer, a control
+        pressed) has nothing to check."""
+        written = await self.ask_model(
+            person, Wrote.REPLY, asked.entity, system, context, answer, prompt_version, world, clock
+        )
+        text = _words(written.answer)
+        if text is None:
+            return written, False
+        unsupported = await self._overstepped(person, behaviour, asked, meant, work, context, text, world, clock)
+        if not unsupported:
+            return written, False
+        written = await self.ask_model(
+            person,
+            Wrote.REPLY,
+            asked.entity,
+            system + REDRAFT.format(said="; ".join(f'"{u}"' for u in unsupported)),
+            context,
+            answer,
+            prompt_version,
+            world,
+            clock,
+        )
+        text = _words(written.answer)
+        if text is None:
+            return written, False
+        still = await self._overstepped(person, behaviour, asked, meant, work, context, text, world, clock)
+        return written, bool(still)
 
     async def _overstepped(
         self,
@@ -628,6 +681,7 @@ class PeopleReplier:
             "prompt_version": prompt_version,
             "sim_time": clock.now(),
             "wake": clock.wake(),
+            "prompt": ModelPrompt(system=system, messages=list(messages)),
         }
         kept = world.written(key)
         if kept is not None:
@@ -653,18 +707,11 @@ class PeopleReplier:
         return _Written(answered.answer, named)
 
 
-def _again(context: Sequence[ModelMessage], draft: str, unsupported: Sequence[str]) -> list[ModelMessage]:
-    """The conversation once more, with the draft and why it cannot be sent: it went beyond what the person knows."""
-    said = "; ".join(f'"{u}"' for u in unsupported)
-    return [
-        *context,
-        ModelMessage(speaker=Speaker.MODEL, text=draft),
-        ModelMessage(
-            speaker=Speaker.ASKER,
-            text=f"Before you send it: your reply says {said}, which nothing you know supports. Write it again, "
-            "saying only what you know, and give no permission or decision that is not yours to give.",
-        ),
-    ]
+def _words(answer: WrittenStep | WrittenReply) -> str | None:
+    """The words a draft would send, which the check reads; None when it sends none (no answer, a control pressed)."""
+    if isinstance(answer, WrittenStep):
+        return answer.text
+    return answer.text if answer.replies and answer.text is not None else None
 
 
 @dataclass(frozen=True)
