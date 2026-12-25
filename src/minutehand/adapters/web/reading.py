@@ -49,7 +49,7 @@ from minutehand.adapters.web.responses import (
 )
 from minutehand.application.checkpoint import CHECKPOINT
 from minutehand.application.dues import due_entries
-from minutehand.application.model_calls import JoinedBy, is_model_call
+from minutehand.application.model_calls import JoinedBy, is_model_call, twins
 from minutehand.application.steps import STEP
 from minutehand.checks.runner import RunResult, view_of
 from minutehand.domain.assessments import merged
@@ -678,9 +678,10 @@ def timeline(
         )
 
     # the models: the agent's, from its telemetry, and those that wrote what people said
+    dropped = twins(spans)
     for s in spans:
-        if s.source is SpanSource.LOG:
-            continue
+        if s.source is SpanSource.LOG or s.span.span_id in dropped:
+            continue  # a logged prompt is part of its call; a wire twin is the call the agent exported, again
         sim = sim_of_wake[s.wake] if s.wake in sim_of_wake else s.sim_time
         if is_model_call(s):
             lane = b.lane("agent_model", LaneKind.AGENT_MODEL, "Agent's model calls")

@@ -528,6 +528,14 @@ VIEWS: tuple[View, ...] = (
                 N,
                 "Of input_tokens, those billed at the base input rate: input_tokens less both cached counts",
             ),
+            _c(
+                "prompt",
+                T,
+                "What a call made for a person showed the model (their words, a summary, a move, an estimate, or the "
+                "check of their reply, fact_check), as JSON: system (its system text) and messages (each a speaker and "
+                "a text); NULL for the agent's, a judged check's, the assessor's, a service's, and a call recorded "
+                "before prompts were kept",
+            ),
         ],
     ),
     View(

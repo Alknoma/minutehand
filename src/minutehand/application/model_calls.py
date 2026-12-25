@@ -17,11 +17,24 @@ text the model wrote and the agent sent unchanged is matched, a text the agent c
 Otherwise it is joined by WAKE: the last model call of the same wake that ended before the event, a call recorded
 on the wire counting only when it was kept before the event's seq. That is the nearest preceding call, not a
 proven cause, and `JoinedBy.WAKE` says so.
+
+One call, one span (`agent_model_calls`). An agent that exports its own telemetry while its model calls are recorded
+on the wire (the default) leaves two spans of every call: the one it exported and the one the proxy kept. Its HTTP
+calls to the model need carry no `traceparent`, and then the two share no trace or span id, so they are paired by what
+both read from the same answer: the run, the model, and the input and output token counts. The agent's own span is
+the call; the wire span paired with it (its twin) is dropped from every count, cost and join. Pairing is one to one,
+in the order the wire spans started, so two calls that happen to report the same model and tokens are two calls when
+both were exported, and a wire span left without an exported twin (an agent that exports some calls and not others)
+still counts. A span that reports no model or no token count is never anyone's twin. Measured on a downstream run that
+both exported and recorded: 6,979 of its 6,979 exported model calls had a wire span with the same model and input and
+output tokens, and no shared id.
 """
 
 from __future__ import annotations
 
 import json
+from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime
 from enum import StrEnum
 
@@ -128,10 +141,55 @@ def is_model_call(stored: StoredSpan) -> bool:
     return _first(stored, "gen_ai.request.model", "gen_ai.response.model") is not None
 
 
+_TwinKey = tuple[str, str, int, int]
+
+
+def _twin_key(stored: StoredSpan) -> _TwinKey | None:
+    """What an exported span and the wire span of the same call both read from the call's answer; None when the
+    span reports no model or no token count, and so cannot be told to be anyone's twin."""
+    model = _text(_first(stored, "gen_ai.response.model", "gen_ai.request.model"))
+    taken = _count(_first(stored, "gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens"))
+    given = _count(_first(stored, "gen_ai.usage.output_tokens", "gen_ai.usage.completion_tokens"))
+    if model is None or taken is None or given is None:
+        return None
+    return (stored.run_id, model, taken, given)
+
+
+def twins(spans: Sequence[StoredSpan]) -> frozenset[str]:
+    """The span ids of every wire span that is the twin of a span the agent exported for the same call (see the
+    module's rule): what every count, cost and join leaves out. Read over a whole run's spans."""
+    exported: Counter[_TwinKey] = Counter()
+    wired: list[tuple[_TwinKey, StoredSpan]] = []
+    for stored in spans:
+        if not is_model_call(stored):
+            continue
+        key = _twin_key(stored)
+        if key is None:
+            continue
+        if stored.source is SpanSource.RECEIVED:
+            exported[key] += 1
+        elif stored.source is SpanSource.WIRE:
+            wired.append((key, stored))
+    dropped: set[str] = set()
+    for key, stored in sorted(wired, key=lambda w: (w[1].span.start, w[1].span.span_id)):
+        if exported[key] > 0:
+            exported[key] -= 1
+            dropped.add(stored.span.span_id)
+    return frozenset(dropped)
+
+
+def agent_model_calls(spans: Sequence[StoredSpan]) -> list[StoredSpan]:
+    """Every call the agent made to a model, once: each model-call span but the wire twins of the ones it exported
+    (`twins`), in the order given."""
+    dropped = twins(spans)
+    return [s for s in spans if is_model_call(s) and s.span.span_id not in dropped]
+
+
 def per_wake(spans: list[StoredSpan], wakes: list[int]) -> list[WakeModelCalls] | None:
-    """How many model calls each wake made, by the wake each span is placed in; None when no span is a model
-    call at all, since then nobody can tell a wake that made none from an agent that reports none."""
-    calls = [s.wake for s in spans if is_model_call(s)]
+    """How many model calls each wake made, each call once (`agent_model_calls`), by the wake each span is placed
+    in; None when no span is a model call at all, since then nobody can tell a wake that made none from an agent
+    that reports none."""
+    calls = [s.wake for s in agent_model_calls(spans)]
     if not calls:
         return None
     return [WakeModelCalls(wake=w, calls=calls.count(w)) for w in wakes]
@@ -219,7 +277,10 @@ def _last_before(candidates: list[StoredSpan], cutoff: datetime) -> StoredSpan |
     return max(before, key=lambda s: s.span.end) if before else None
 
 
-def trace_of(event: WorldEvent, world: Store) -> EventTrace:
+def trace_of(event: WorldEvent, world: Store, dropped: frozenset[str] | None = None) -> EventTrace:
+    """The agent's side of `event` (see the module's rule). `dropped` is `twins` of the run's spans, read here when
+    not given; a caller joining many events reads it once and passes it."""
+    dropped = twins(world.spans()) if dropped is None else dropped
     caller_ids = caller_of(event.exchange.traceparent if event.exchange is not None else None)
     caller: StoredSpan | None = None
     ancestors: list[StoredSpan] = []
@@ -236,14 +297,16 @@ def trace_of(event: WorldEvent, world: Store) -> EventTrace:
             parent = by_id[parent].span.parent_span_id
         genai = [s for s in spans if is_genai(s)]
         cutoff = caller.span.start if caller is not None else event.wall_time
-        found = _last_before([s for s in genai if is_model_call(s)], cutoff)
+        found = _last_before([s for s in genai if is_model_call(s) and s.span.span_id not in dropped], cutoff)
     if found is not None:
         joined: JoinedBy | None = JoinedBy.TRACE
     else:
         in_wake = [
             s
             for s in world.spans(wake=event.wake)
-            if is_model_call(s) and (s.source is SpanSource.RECEIVED or s.after_seq < event.seq)
+            if is_model_call(s)
+            and s.span.span_id not in dropped
+            and (s.source is SpanSource.RECEIVED or s.after_seq < event.seq)
         ]
         found = by_content(event, in_wake, world)
         if found is not None:

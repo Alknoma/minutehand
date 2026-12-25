@@ -19,7 +19,7 @@ Which is which, and why:
 | `owed_unbooked` | yes | Someone owes a move or an answer (they speak for themselves, or a take pins it) and no moment was booked, or a moment was booked and the run's table of what is due never held it |
 | `model_failed` | yes | A people model call failed and no later call with the same context answered, or a move is still owed with a model's failure on it |
 | `push_failed` | yes | An event the world pushed to the agent (a Slack event, a declared service's push) was not taken, after every retry its service makes |
-| `beyond_facts` | yes | A person's reply a model wrote said what nothing they know, were meant to say or heard supports (a go-ahead, a decision, a fact never given), and written again once it still did: the person stepped outside what the scenario declares of them |
+| `beyond_facts` | yes | A person's reply a model wrote said what nothing they know, were meant to say or heard supports (a go-ahead, a decision, a fact never given), and written again once it still did: those words were never sent, the person said they do not know instead (`replier.DOES_NOT_KNOW`), and the world played something other than what the scenario declares of them |
 | `waits_by_declaration` | no | An item waited on someone the files declare never acts: a `Silent` person, or one whose script ends in silence where no service declares them a responder |
 | `never_exercised` | no | A declared service, `store` collection or person nothing in the run touched |
 | `step_never_fired` | no | A scripted step whose ask never came |
@@ -113,7 +113,8 @@ def _beyond_facts(view: RunView) -> Iterator[HealthFinding]:
         yield _found(
             HealthKind.BEYOND_FACTS,
             f"{call.person}'s reply said {said}, which nothing they know supports, and written again it still did: "
-            "the person stepped outside what the scenario declares of them",
+            f"it was not sent, and {call.person} said they do not know instead, which is not what the scenario "
+            "declares of them",
             person=call.person,
             entity=call.asked,
             since=call.sim_time,

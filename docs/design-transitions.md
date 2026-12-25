@@ -354,7 +354,7 @@ invented about the work: what it is, who carries it and what holds it are the wo
   someone no model speaks for expects it when it lands.
 - **What they know of it.** Each piece they carry, where it stands, and when they expect to finish it (or that it is
   taking longer, past that date), and what they finished, are part of what they know whenever they speak or move
-  something (`replier.work_part`, in `person-reply/5`, `person-step/3` and `person-transition/2`), so a status
+  something (`replier.work_part`, in `person-reply/6`, `person-step/4` and `person-transition/2`), so a status
   question is answered from the work as the tracker holds it.
 - **Moves and words.** One move to make that takes nothing is made with no model; several go to the model, which picks
   one and writes what it carries (`person-transition/2`). Every move is the provider's own (`apply`), so the agent

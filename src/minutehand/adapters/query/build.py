@@ -24,7 +24,14 @@ from minutehand import session
 from minutehand.adapters.query.schema import BY_NAME, VERSION, VIEWS, SqlType
 from minutehand.application.checkpoint import Checkpoint, checkpoints
 from minutehand.application.dues import due_entries
-from minutehand.application.model_calls import EventTrace, is_model_call, model_call, trace_of
+from minutehand.application.model_calls import (
+    EventTrace,
+    agent_model_calls,
+    is_model_call,
+    model_call,
+    trace_of,
+    twins,
+)
 from minutehand.checks.facts import asks
 from minutehand.checks.ledger import absences
 from minutehand.checks.patterns import pattern
@@ -174,8 +181,9 @@ def build(state: Path, run_id: str, prices: Prices | None = None) -> sqlite3.Con
         wakes = session.wakes_of(state, run_id, world)
         dues = due_entries(world)
         kept = checkpoints(world)
+        dropped = twins(spans)
         joins = {
-            e.seq: trace_of(e, world)
+            e.seq: trace_of(e, world, dropped)
             for e in events
             if e.actor is Actor.AGENT and isinstance(e.after, MessageSnapshot) and e.operation in WRITES
         }
@@ -351,7 +359,7 @@ def build(state: Path, run_id: str, prices: Prices | None = None) -> sqlite3.Con
             first_seq[e.entity] = e.seq
     tables.put("replies", _replies(replies, person_calls, first_seq, landed))
 
-    agent_calls = [s for s in spans if is_model_call(s)]
+    agent_calls = agent_model_calls(spans)
     traces: dict[str, list[StoredSpan]] = {}
     for s in spans:
         traces.setdefault(s.span.trace_id, []).append(s)
@@ -399,6 +407,7 @@ def build(state: Path, run_id: str, prices: Prices | None = None) -> sqlite3.Con
                 "cache_read_tokens": call.cache_read_tokens,
                 "cache_creation_tokens": call.cache_creation_tokens,
                 "uncached_input_tokens": call.uncached_input_tokens,
+                "prompt": None,
             }
         )
     for number, p in enumerate(person_calls, start=1):
@@ -440,6 +449,7 @@ def build(state: Path, run_id: str, prices: Prices | None = None) -> sqlite3.Con
                 "cache_read_tokens": p.cache_read_tokens,
                 "cache_creation_tokens": p.cache_creation_tokens,
                 "uncached_input_tokens": uncached,
+                "prompt": p.prompt.model_dump_json() if p.prompt is not None else None,
             }
         )
     model_rows.sort(key=lambda r: (str(r["at"]), str(r["span_id"] or ""), int(r["person_call_id"] or 0)))

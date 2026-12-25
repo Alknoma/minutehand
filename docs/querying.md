@@ -77,6 +77,11 @@ the built read model as a plain SQLite file, which any client reads with no Minu
   `uncached_input_tokens` at `input_per_million`, `cache_read_tokens` at `cache_read_per_million` and
   `cache_creation_tokens` at `cache_creation_per_million`; a call with cached tokens of a kind the file prices not
   has no cost, rather than one at a guessed rate.
+- **One call, one row.** An agent that exports its own telemetry while its model calls are also recorded on the
+  wire leaves two spans of each call that may share no id. `model_calls`, `actions`, `wakes.model_calls` and every
+  cost count the call once, as the span the agent exported; the wire span paired with it (same run, model, and input
+  and output tokens, one to one: `application/model_calls.twins`) is left out, and is still a row of `spans`. A wire
+  span with no exported twin is a call of its own.
 - **Tokens.** `model_calls.input_tokens` is every input token, cached ones included, as OpenTelemetry's GenAI
   conventions count `gen_ai.usage.input_tokens`. Vendors count differently: Anthropic's `usage.input_tokens` leaves
   out `cache_read_input_tokens` and `cache_creation_input_tokens`, so a call recorded on the wire sums the three;
@@ -453,6 +458,7 @@ Model calls: the agent's, from the telemetry it exported or the wire (recorded b
 | `cache_read_tokens` | INTEGER | Of input_tokens, those read from the prompt cache; NULL when not reported |
 | `cache_creation_tokens` | INTEGER | Of input_tokens, those written to the prompt cache (Anthropic); NULL when not reported |
 | `uncached_input_tokens` | INTEGER | Of input_tokens, those billed at the base input rate: input_tokens less both cached counts |
+| `prompt` | TEXT | What a call made for a person showed the model (their words, a summary, a move, an estimate, or the check of their reply, fact_check), as JSON: system (its system text) and messages (each a speaker and a text); NULL for the agent's, a judged check's, the assessor's, a service's, and a call recorded before prompts were kept |
 
 ### `findings`
 
